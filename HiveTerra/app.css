@@ -38,3 +38,7 @@ code { color: var(--accent); }
 @media (max-width: 850px) {
   #stage { grid-template-columns: 1fr; }
 }
+
+#provenanceReadout { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#sourceLink { color: var(--accent); font-size: 13px; }
+#readout dd { overflow-wrap: anywhere; }

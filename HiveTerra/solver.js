@@ -26,22 +26,40 @@
     var elevation = new Float64Array(n);
     var inside = new Uint8Array(n);
     var mask = data.mask;
+    var cellType = data.cellType;
+    var explicitCells = cellType !== undefined;
+    var cells = new Uint8Array(n);
+    if (explicitCells && (mask !== undefined || !numericArray(cellType) || cellType.length !== n)) {
+      throw new Error('cellType must have cols * rows entries and cannot accompany legacy mask.');
+    }
     if (mask !== undefined && (!numericArray(mask) || mask.length !== n)) {
       throw new Error('mask must contain cols * rows entries when provided.');
     }
     var interior = 0;
     for (var i = 0; i < n; i++) {
       var e = data.elevation[i];
+      if (explicitCells) {
+        var type = cellType[i];
+        if (type !== 0 && type !== 1 && type !== 2) throw new Error('cellType must be 0, 1 or 2.');
+        if (type === 0) {
+          if (e !== null) throw new Error('No-data elevation must be null.');
+          cells[i] = 0;
+          continue;
+        }
+        cells[i] = type;
+      } else {
+        if (mask !== undefined && mask[i] !== 0 && mask[i] !== 1) {
+          throw new Error('mask[' + i + '] must be 0 or 1.');
+        }
+        cells[i] = mask === undefined || mask[i] === 1 ? 1 : 2;
+      }
       if (typeof e !== 'number' || !Number.isFinite(e)) throw new Error('elevation[' + i + '] must be finite.');
       elevation[i] = e;
-      if (mask !== undefined && mask[i] !== 0 && mask[i] !== 1) {
-        throw new Error('mask[' + i + '] must be 0 or 1.');
-      }
-      inside[i] = (mask === undefined || mask[i] === 1) ? 1 : 0;
+      inside[i] = cells[i] === 1 ? 1 : 0;
       if (inside[i]) interior++;
     }
     if (interior === 0) throw new Error('Terrain has no cells inside the domain.');
-    return { cols: cols, rows: rows, cellSize: data.cellSize, elevation: elevation, inside: inside };
+    return { cols: cols, rows: rows, cellSize: data.cellSize, elevation: elevation, inside: inside, cells: cells, explicitCells: explicitCells };
   }
 
   function createSimulation(data, options) {
@@ -53,6 +71,7 @@
     var area = dx * dx;
     var elev = domain.elevation;
     var inside = domain.inside;
+    var cells = domain.cells;
     var n = cols * rows;
     var minDepth = opts.minDepth > 0 ? opts.minDepth : 1e-4;
     var maxDepth = opts.maxDepth > 0 ? opts.maxDepth : 400;
@@ -60,7 +79,8 @@
     var maxSubsteps = opts.maxSubsteps > 0 ? opts.maxSubsteps : 20;
     var exchange = opts.exchange > 0 ? opts.exchange : 0.05;
     var buildup = opts.buildup >= 0 ? opts.buildup : 0.05;
-    var buildMode = opts.mode === 'lake' ? 'lake' : 'ocean';
+    var buildMode = domain.explicitCells || opts.mode === 'lake' ? 'lake' : 'ocean';
+    if (domain.explicitCells && opts.mode === 'ocean') throw new Error('Explicit regional grid requires lake mode.');
     var buildTarget = Number.isFinite(opts.targetLevel) ? opts.targetLevel : 0;
     var water = new Float64Array(n);
     var depth = new Float32Array(n);
@@ -82,17 +102,17 @@
       var x = i % cols;
       var y = (i - x) / cols;
       if (x === 0 || y === 0 || x === cols - 1 || y === rows - 1) return true;
-      return inside[i - 1] === 0 || inside[i + 1] === 0 || inside[i - cols] === 0 || inside[i + cols] === 0;
+      return cells[i - 1] === 2 || cells[i + 1] === 2 || cells[i - cols] === 2 || cells[i + cols] === 2;
     }
     // In lake mode zero-mask cells are a prescribed reservoir, not simulated
     // volume. Their bed height is a sill: a fallen reservoir cannot pull water
     // uphill/out through a dry sill. Ocean mode keeps the open-domain edge.
     function lakeSill(i) {
       var x = i % cols, y = Math.floor(i / cols), sill = Infinity;
-      if (x > 0 && !inside[i - 1]) sill = Math.min(sill, elev[i - 1]);
-      if (x < cols - 1 && !inside[i + 1]) sill = Math.min(sill, elev[i + 1]);
-      if (y > 0 && !inside[i - cols]) sill = Math.min(sill, elev[i - cols]);
-      if (y < rows - 1 && !inside[i + cols]) sill = Math.min(sill, elev[i + cols]);
+      if (x > 0 && cells[i - 1] === 2) sill = Math.min(sill, elev[i - 1]);
+      if (x < cols - 1 && cells[i + 1] === 2) sill = Math.min(sill, elev[i + 1]);
+      if (y > 0 && cells[i - cols] === 2) sill = Math.min(sill, elev[i - cols]);
+      if (y < rows - 1 && cells[i + cols] === 2) sill = Math.min(sill, elev[i + cols]);
       return sill;
     }
     function applySource(h) {
@@ -124,6 +144,7 @@
     }
     function setTarget(level, mode) {
       if (Number.isFinite(level)) sea.targetLevel = level;
+      if (mode === 'ocean' && domain.explicitCells) throw new Error('Explicit regional grid requires lake mode.');
       if (mode === 'ocean' || mode === 'lake') sea.mode = mode;
     }
     function setLevel(level) {
@@ -136,7 +157,29 @@
       return totalVolume() - (stats.initialVolume + stats.sourceAdded -
         stats.sourceRemoved - stats.boundaryOut);
     }
+    // Initialize a connected lake surface at the declared scenario baseline.
+    // Flood-fill only below-level, valid cells reachable from a wet prescribed
+    // reservoir through four faces. Isolated depressions and no-data stay dry.
+    function fillConnectedLake() {
+      var visited = new Uint8Array(n), queue = new Int32Array(n), tail = 0;
+      function offer(i) {
+        if (visited[i] || cells[i] === 0 || elev[i] >= sea.level) return;
+        visited[i] = 1;
+        queue[tail++] = i;
+        if (isLand(i)) water[i] = Math.min(maxDepth, sea.level - elev[i]);
+      }
+      for (var i = 0; i < n; i++) if (cells[i] === 2) offer(i);
+      for (var head = 0; head < tail; head++) {
+        i = queue[head];
+        var x = i % cols, y = Math.floor(i / cols);
+        if (x > 0) offer(i - 1);
+        if (x < cols - 1) offer(i + 1);
+        if (y > 0) offer(i - cols);
+        if (y < rows - 1) offer(i + cols);
+      }
+    }
     function reset(targetLevel, mode) {
+      if (domain.explicitCells && mode === 'ocean') throw new Error('Explicit regional grid requires lake mode.');
       water.fill(0);
       speed.fill(0);
       var level = Number.isFinite(targetLevel) ? targetLevel : sea.targetLevel;
@@ -153,6 +196,7 @@
       stats.lastConverged = true;
       stats.lastInflow = 0;
       stats.lastOutflow = 0;
+      if (domain.explicitCells) fillConnectedLake();
       applySource(Infinity);
       // Initial reservoir fill is the baseline, not subsequent source inflow.
       stats.initialVolume = totalVolume();

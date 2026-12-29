@@ -18,44 +18,12 @@
     return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits === undefined ? 2 : digits });
   }
 
-  function minMax(elevation, inside) {
-    var lo = Infinity;
-    var hi = -Infinity;
-    for (var i = 0; i < elevation.length; i++) {
-      if (!inside[i]) continue;
-      if (elevation[i] < lo) lo = elevation[i];
-      if (elevation[i] > hi) hi = elevation[i];
-    }
-    return { min: lo, max: hi };
-  }
-
   function parseTerrain(raw, label) {
-    if (!raw || typeof raw !== 'object') throw new Error('Terrain JSON must be an object.');
-    if (raw.format !== 'hiveterra-grid-v1') throw new Error('format must be hiveterra-grid-v1.');
-    if (raw.units !== 'm') throw new Error('units must be m (metres).');
-    if (typeof raw.verticalDatum !== 'string' || raw.verticalDatum.trim() === '') {
-      throw new Error('verticalDatum metadata is required.');
-    }
-    var data = { cols: raw.cols, rows: raw.rows, cellSize: raw.cellSize, elevation: raw.elevation, mask: raw.mask };
-    var checked = window.HiveTerraSolver.validate(data);
-    var range = minMax(checked.elevation, checked.inside);
-    return {
-      name: raw.name || label || 'unnamed grid',
-      units: raw.units,
-      verticalDatum: raw.verticalDatum,
-      note: raw.note || '',
-      cols: checked.cols,
-      rows: checked.rows,
-      cellSize: checked.cellSize,
-      elevation: checked.elevation,
-      inside: checked.inside,
-      min: range.min,
-      max: range.max
-    };
+    return window.HiveTerraTerrain.parse(raw, label, window.HiveTerraSolver);
   }
 
   function defaultTarget(terrain) {
-    return Math.round(((terrain.min + terrain.max) / 2) * 10) / 10;
+    return terrain.baseline !== null ? terrain.baseline : Math.round(((terrain.min + terrain.max) / 2) * 10) / 10;
   }
 
   function setRange(id, value) {
@@ -68,9 +36,8 @@
   function startTerrain(terrain, mode) {
     grid = terrain;
     var target = defaultTarget(terrain);
-    var modeValue = mode === 'lake' ? 'lake' : 'ocean';
-    sim = window.HiveTerraSolver.createSimulation({ cols: terrain.cols, rows: terrain.rows, cellSize: terrain.cellSize,
-      elevation: terrain.elevation, mask: terrain.inside }, {
+    var modeValue = terrain.baseline !== null || mode === 'lake' ? 'lake' : 'ocean';
+    sim = window.HiveTerraSolver.createSimulation(terrain.solverInput, {
       cellSize: terrain.cellSize,
       mode: modeValue,
       targetLevel: target,
@@ -85,7 +52,19 @@
     selected = null;
     $('projectReadout').textContent = terrain.name + ' | ' + terrain.verticalDatum;
     $('mode').value = modeValue;
+    $('mode').disabled = terrain.baseline !== null;
+    $('targetLevel').min = terrain.baseline !== null ? String(terrain.baseline - 10) : String(Math.min(-20, Math.floor(terrain.min)));
+    $('targetLevel').max = terrain.baseline !== null ? String(Math.max(terrain.baseline + 20, Math.ceil(terrain.max))) : String(Math.max(20, Math.ceil(terrain.max)));
     setRange('targetLevel', target);
+    $('dataNotice').textContent = terrain.kind === 'measured'
+      ? 'Declared historical survey-derived terrain. Hypothetical water levels; not a validated flood forecast or current conditions.'
+      : 'Synthetic or unverified imported grid. Not Earth evidence or a validated flood forecast.';
+    $('provenanceReadout').textContent = terrain.provenance
+      ? terrain.provenance.product + ' | ' + terrain.provenance.surveyDate + ' | ' + terrain.provenance.sourceResolution + ' source → ' + terrain.cellSize + ' m grid | ' +
+        terrain.horizontalCRS + ' / ' + terrain.verticalDatum + ' | ' + terrain.missingCount + ' no-data cells | baseline ' + terrain.baseline + ' m IGLD85 (chart datum, not observation). ' + terrain.provenance.attribution
+      : terrain.note || 'Legacy grid; provenance not independently verified.';
+    $('sourceLink').hidden = !terrain.provenance;
+    if (terrain.provenance) $('sourceLink').href = terrain.provenance.metadataURL;
     $('targetValue').textContent = target.toFixed(1);
     resizeCanvas();
     draw();
@@ -96,9 +75,9 @@
   function resizeCanvas() {
     var host = canvas.parentElement;
     var width = Math.max(320, Math.floor(host.clientWidth - 1));
-    var ratio = canvas.height / canvas.width;
+    var ratio = grid ? grid.rows / grid.cols : canvas.height / canvas.width;
     canvas.width = width;
-    canvas.height = Math.max(300, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(width * ratio));
   }
 
   function simulate(requestedSeconds) {
@@ -155,7 +134,12 @@
         var i = y * grid.cols + x;
         var idx = i * 4;
         if (!grid.inside[i]) {
-          image.data[idx] = 8; image.data[idx + 1] = 39; image.data[idx + 2] = 61; image.data[idx + 3] = 255;
+          // No-data is never an ocean/source cell. Explicit reservoir shows a
+          // prescribed surface, outside the simulated volume.
+          var excluded = grid.cells[i] === 0 ? [85,85,85] :
+            (grid.format === 'hiveterra-grid-v1' || grid.elevation[i] < sim.sea.level
+              ? [8,39,61] : terrainColor(grid.elevation[i]));
+          image.data[idx] = excluded[0]; image.data[idx + 1] = excluded[1]; image.data[idx + 2] = excluded[2]; image.data[idx + 3] = 255;
           continue;
         }
         var e = grid.elevation[i];
@@ -215,6 +199,9 @@
     $('elapsed').textContent = fmt(s.elapsed, 0) + ' s';
     $('targetReadout').textContent = fmt(sim.sea.targetLevel, 2) + ' m';
     $('levelReadout').textContent = fmt(sim.sea.level, 2) + ' m';
+    $('baselineReadout').textContent = grid.baseline !== null
+      ? fmt(sim.sea.level-grid.baseline,2) + ' m relative to chart datum'
+      : 'n/a (legacy grid)';
     $('volumeReadout').textContent = fmt(sim.totalVolume(), 0) + ' m3';
     $('initialReadout').textContent = fmt(s.initialVolume, 0) + ' m3';
     $('residualReadout').textContent = sim.massBalance().toExponential(2) + ' m3';
@@ -226,7 +213,10 @@
       var x = selected % grid.cols;
       var y = Math.floor(selected / grid.cols);
       var i = y * grid.cols + x;
-      $('cellReadout').textContent = 'x ' + x + ', y ' + y + ' | elevation ' + fmt(grid.elevation[i], 2) + ' m | depth ' + fmt(sim.depth[i], 3) + ' m | speed ' + fmt(sim.speed[i], 3) + ' m/s';
+      var where = grid.origin ? ' | E ' + fmt(grid.origin[0]+(x+0.5)*grid.cellSize,0) + ', N ' + fmt(grid.origin[1]-(y+0.5)*grid.cellSize,0) : '';
+      $('cellReadout').textContent = 'x ' + x + ', y ' + y + where +
+        (grid.cells[i] === 0 ? ' | No-data (blocked)' : ' | elevation ' + fmt(grid.elevation[i],2) + ' m' +
+          (grid.cells[i] === 2 ? ' | prescribed reservoir (outside volume)' : ' | depth ' + fmt(sim.depth[i],3) + ' m | speed proxy ' + fmt(sim.speed[i],3) + ' m/s'));
     }
   }
 
@@ -241,7 +231,7 @@
       : 'linear-gradient(90deg, #34302c, #7fa07d, #c6c3a2)';
     box.innerHTML = '<div class="ramp" style="background:' + gradient + '"></div>' +
       '<div class="legend-row"><span>' + low + '</span><span>' + high + '</span></div>' +
-      '<p class="legend-note">' + (mode === 'speed' ? 'Illustrative exchange-speed proxy (m/s)' : 'Elevation or water depth (m)') + '</p>';
+      '<p class="legend-note">' + (mode === 'speed' ? 'Illustrative exchange-speed proxy (m/s)' : 'Elevation or water depth (m)') + '</p><p class="legend-note">Grey = no data (blocked); dark blue = prescribed reservoir.</p>';
   }
 
   function setRunning(value) {
@@ -282,8 +272,13 @@
     $('reset').addEventListener('click', function () {
       if (!sim) return;
       setRunning(false);
-      sim.reset(Number($('targetLevel').value), $('mode').value);
+      var target = Number($('targetLevel').value);
+      sim.reset(grid.baseline !== null ? grid.baseline : target, $('mode').value);
+      sim.setTarget(target, $('mode').value);
       draw(); refreshReadout(); refreshLegend();
+    });
+    $('terrainPreset').addEventListener('change', function () {
+      if (this.value !== 'custom') loadPreset(this.value);
     });
     $('terrainFile').addEventListener('change', function (event) {
       var file = event.target.files && event.target.files[0];
@@ -293,7 +288,9 @@
         try {
           var parsed = parseTerrain(JSON.parse(String(reader.result)), file.name);
           setRunning(false);
+          loadSequence++;
           startTerrain(parsed, 'ocean');
+          $('terrainPreset').value = 'custom';
         } catch (err) {
           alert('Could not import terrain: ' + err.message);
         }
@@ -312,18 +309,31 @@
     window.addEventListener('resize', function () { resizeCanvas(); draw(); });
   }
 
-  function boot() {
-    bind();
-    fetch('data/synthetic-saddle.json').then(function (response) {
+  var loadSequence = 0;
+  var presets = {
+    lake: 'data/lake-michigan-illinois-beach.json',
+    synthetic: 'data/synthetic-saddle.json'
+  };
+  function loadPreset(key) {
+    if (!presets[key]) return;
+    var sequence = ++loadSequence;
+    setRunning(false);
+    fetch(presets[key]).then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     }).then(function (raw) {
-      startTerrain(parseTerrain(raw, 'data/synthetic-saddle.json'), 'ocean');
-    }).catch(function () {
-      var inline = window.HIVETERRA_FALLBACK_TERRAIN;
-      if (inline) startTerrain(parseTerrain(inline, 'inline-synthetic-saddle'), 'ocean');
-      else alert('Unable to load local demo terrain. Open through a local static server.');
+      if (sequence !== loadSequence) return;
+      startTerrain(parseTerrain(raw, presets[key]), 'ocean');
+      $('terrainPreset').value = key;
+    }).catch(function (err) {
+      if (sequence !== loadSequence) return;
+      alert('Unable to load terrain preset: ' + err.message + '. Open through a local static server.');
+      if (!grid && key === 'lake') loadPreset('synthetic');
     });
+  }
+  function boot() {
+    bind();
+    loadPreset('lake');
   }
 
   boot();

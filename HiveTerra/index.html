@@ -9,10 +9,13 @@
 <body>
 <header>
   <h1>HiveTerra</h1>
-  <p class="warning">Synthetic solver test bench. Not Earth data. Not a validated flood forecast. No terrain editing.</p>
+  <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels, not a validated flood forecast.</p>
 </header>
 <main>
   <section id="controls" aria-label="Simulation controls">
+    <label>Terrain preset
+      <select id="terrainPreset"><option value="lake">Illinois Beach — Lake Michigan</option><option value="synthetic">Synthetic saddle</option><option value="custom" disabled>Imported terrain</option></select>
+    </label>
     <label>Mode
       <select id="mode">
         <option value="ocean">Ocean (open boundary source)</option>
@@ -50,6 +53,7 @@
         <dt>Sim elapsed</dt><dd id="elapsed">0 s</dd>
         <dt>Boundary target</dt><dd id="targetReadout">0.00 m</dd>
         <dt>Current boundary</dt><dd id="levelReadout">0.00 m</dd>
+        <dt>Relative lake level</dt><dd id="baselineReadout">n/a</dd>
         <dt>Water volume</dt><dd id="volumeReadout">0 m3</dd>
         <dt>Initial volume</dt><dd id="initialReadout">0 m3</dd>
         <dt>Water-budget residual</dt><dd id="residualReadout">0 m3</dd>
@@ -59,6 +63,9 @@
         <dt>Last dt</dt><dd id="dtReadout">0 s</dd>
         <dt>Project</dt><dd id="projectReadout">synthetic-saddle.json</dd>
       </dl>
+      <h2>Terrain provenance</h2>
+      <p id="provenanceReadout"></p>
+      <a id="sourceLink" hidden target="_blank" rel="noopener noreferrer">Official source metadata</a>
       <h2>Selected cell</h2>
       <p id="cellReadout">Click the grid.</p>
       <h2>Ramps</h2>
@@ -67,9 +74,11 @@
   </section>
 
   <section id="docs">
-    <h2>Gridded elevation format (hiveterra-grid-v1)</h2>
+    <h2>Gridded elevation formats</h2>
+    <p>Measured v2 grid: projected metres, absolute IGLD85 elevations, explicit no-data (0), simulation (1) and prescribed reservoir (2). No-data cannot exchange water. The chart datum is not a current water observation. Reset starts the lake at chart datum and preserves the selected hypothetical target. Historical survey terrain is immutable.</p>
+    <h3>Legacy synthetic v1 grid</h3>
     <p>JSON with <code>format</code>, <code>name</code>, <code>units</code> (must be metres), <code>verticalDatum</code>, <code>cellSize</code> in metres, integer <code>cols</code>, <code>rows</code>, and row-major <code>elevation</code> of exactly <code>cols * rows</code> finite numbers. Optional <code>mask</code> uses 1 for inside the domain and 0 for outside source water. For a lake, set source cells that are below the starting boundary level to 0.</p>
-    <h2>Real data instructions (offline workspace; no data is bundled)</h2>
+    <h2>Data sources and further regional imports</h2>
     <ol>
       <li>GEBCO: download a regional subset of the GEBCO global grid and export elevation/bathymetry in metres on a consistent vertical datum. Use it for globe and ocean bathymetry work.</li>
       <li>USGS 3DEP: download a 1/3 arc-second or 1-metre elevation product covering the test area and document its horizontal and vertical datums before resampling.</li>
@@ -77,10 +86,11 @@
       <li>Clip and resample to a manageable regional grid, label the units and vertical datum, and import that JSON here. Terrain is never edited by the water solver.</li>
     </ol>
     <h2>Globe integration (next step)</h2>
-    <p>HiveTerra currently plays a regional raster. A globe is planned as a second view: a low-resolution global GEBCO grid as a textured sphere for navigation, with a selected region such as Lake Michigan extracted into the local solver grid. The globe is not implemented here, and no Earth geometry is fabricated.</p>
+    <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. A globe is planned as a second view: a low-resolution global GEBCO grid as a textured sphere for navigation, with a selected region such as Lake Michigan extracted into the local solver grid. The globe is not implemented here, and no Earth geometry is fabricated.</p>
   </section>
 </main>
 <script src="solver.js"></script>
+<script src="terrain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

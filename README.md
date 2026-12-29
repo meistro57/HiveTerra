@@ -1,24 +1,32 @@
 # HiveTerra
 
-A science-grounded, interactive water-level and surface-flow visualizer. This
-repository currently holds the **regional prototype** imported for
-[issue #1](https://github.com/meistro57/HiveTerra/issues/1): a local,
-browser-based synthetic-terrain solver that demonstrates the simulation and
-UI. **It is not a validated flood forecast** and does not yet use measured
-Earth data.
+A science-grounded interactive water-level and surface-flow visualizer.
+HiveTerra now includes a small **real historical survey-derived terrain
+patch** near Illinois Beach on Lake Michigan, alongside the synthetic
+saddle for solver tests. The terrain is immutable. **It is not a validated
+flood forecast, a live water-level observation or engineering-grade model.**
 
-## Status: prototype / synthetic only
+## Status: first measured regional dataset
 
-Everything in `HiveTerra/data/synthetic-saddle.json` is **synthetic test
-terrain** (`verticalDatum: "synthetic local datum"`, `note` marks it
-"NOT Earth data"). Earth terrain is treated as immutable and is never edited
-by the solver. No measured elevation or bathymetry is bundled.
+The default 60 × 50 grid covers 1.2 km × 1 km at 20 m spacing, derived
+from the NOAA/USACE 2012 coastal DEM (InPort 64447). Of 3,000 cells, 2,995
+contain elevations and five are missing data; 100 valid cells form a
+prescribed offshore reservoir. Heights are IGLD85 metres. The initial
+reference is the 176 m Lake Michigan chart low-water datum, not today's
+observed lake surface. See [source metadata, reproducible import, data
+limitations and datum review](docs/lake-michigan-data.md).
+
+The separate `HiveTerra/data/synthetic-saddle.json` fixture is explicitly
+synthetic; never confuse it with measured Earth data.
 
 ## Layout
 
 - `HiveTerra/index.html` — UI and controls
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — rendering, controls, terrain import, run loop
+- `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
+- `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid
+- `scripts/import_lake_michigan.py` — bounded, reproducible GDAL import
 - `HiveTerra/solver.js` — illustrative conservative four-neighbour exchange solver (`validate` + `createSimulation`), also
   loadable from Node for headless checks
 - `HiveTerra/data/synthetic-saddle.json` — synthetic demo terrain
@@ -37,28 +45,30 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-The page labels itself "Synthetic solver test bench. Not Earth data. Not a
-validated flood forecast. No terrain editing."
+Select the measured Lake Michigan preset (default) or the synthetic test
+terrain. The panel displays source, survey date, resolution, datum and
+no-data count; the official metadata link is available without exposing local paths.
 
 ### Controls
 
-- **Mode** — ocean (open boundary source) or lake (source cells marked 0)
+- **Mode** — lake fixed for measured regional grids; legacy synthetic grids support ocean or lake
 - **Target boundary level** (m), **rise rate** (m/h), **playback speed**
 - **Run / Step / Reset**
-- **View** — water depth or flow speed
-- **Terrain import** — load a `hiveterra-grid-v1` JSON file
+- **View** — water depth or illustrative exchange-speed proxy
+- **Terrain import** — legacy v1 or the specialized provenance-bearing v2 JSON format
 
 ## Test
 
 ```sh
-python3 -m unittest discover -s tests -v
+/usr/bin/python3 -m unittest discover -s tests -v
+# GDAL importer tests require python3-gdal and python3-numpy; otherwise skip.
 node --test tests/*.test.cjs
 # Optional real browser: pip install playwright; install Chromium separately
 # or set CHROMIUM_BIN to your existing executable.
 python3 tests/browser_smoke.py
 ```
 
-Python checks the synthetic grid and asset contract. Node tests the actual
+Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
 JS solver (including water accounting, barrier/overflow, bounds, source
 masks and simulation time) and a DOM-stub browser-glue integration check.
 The optional Playwright smoke uses a local server and real Chromium,
@@ -81,11 +91,12 @@ water volume - (initial volume + source added - source removed - other boundary 
 Other boundary out is retained for compatibility and is zero in this
 scheme: transfer capacity is limited before moving water rather than
 clipping overflow out of existence. Boundary reservoirs can drain on
-falling levels; lake zero-mask cells are excluded from simulated volume
-and their bed acts as a sill. Ocean mode prescribes the domain edge,
-including cells adjoining the zero mask. The v1 mask does **not**
-distinguish no-data holes from water reservoirs; do not use it for
-that until the measured-data format defines the distinction. The
+falling levels; legacy lake zero-mask cells and v2 explicit reservoir cells
+are excluded from simulated volume and their bed acts as a sill. Legacy
+ocean mode prescribes the domain edge. The v2 format explicitly separates
+no-data (0), simulated terrain (1), and source reservoirs (2); no-data is
+impermeable and cannot feed the solver. Measured reset initializes connected
+below-reference terrain without water in isolated depressions. The
 default reservoir exchange cap is the existing illustrative 0.05 m³/s
 per exposed cell (`buildup: 0` allows unlimited exchange). Terrain
 arrays are defensively copied. A boundary ramp in metres per simulated
@@ -101,12 +112,14 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 ## Roadmap
 
 - [Mission 002 — solver/browser foundation (#4)](https://github.com/meistro57/HiveTerra/issues/4): conservative exchange, water ledger, correct browser boot, rise/playback independence.
-- [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): actual USGS/NOAA/GEBCO data, vertical datum transformations, documented resolution/provenance, no-data handling.
+- [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): first NOAA/USACE historical shoreline subset and datum-safe v2/import pipeline. USGS and GEBCO remain separate sources for future validated transformations and globe work.
 - [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): low-resolution attributed globe and selected regional solver grid.
 - [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): GPU-driven visually realistic water and carefully labelled scenario controls.
 
-Measured data, globe and GPU renderer are not implemented here.
+The globe and cinematic GPU renderer are not implemented here; neither is
+a lake-wide multi-source mosaic or live observed water level.
 
 ## License
 
-MIT (see [LICENSE](LICENSE)).
+MIT for code (see [LICENSE](LICENSE)). Survey data retains attribution and
+limitations described in [the dataset notes](docs/lake-michigan-data.md).

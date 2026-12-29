@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../HiveTerra');
 const fixture = require('../HiveTerra/data/synthetic-saddle.json');
+const measured = require('../HiveTerra/data/lake-michigan-illinois-beach.json');
 
 test('browser glue boots and renders the actual validated arrays; supports controls and masked import', async () => {
   const ids = new Map();
@@ -31,7 +32,7 @@ test('browser glue boots and renders the actual validated arrays; supports contr
   get('playback').value = '60';
   const sandbox = {
     document: {getElementById: get, createElement: () => ({getContext: () => context})},
-    fetch: async () => ({ok: true, json: async () => fixture}),
+    fetch: async url => ({ok: true, json: async () => url.includes('lake-michigan') ? measured : fixture}),
     performance: {now: () => 0},
     requestAnimationFrame: () => ++frame, cancelAnimationFrame() {},
     alert: msg => alerts.push(msg),
@@ -42,11 +43,23 @@ test('browser glue boots and renders the actual validated arrays; supports contr
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const name of ['solver.js','app.js']) {
+  for (const name of ['solver.js','terrain.js','app.js']) {
     vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),sandbox,{filename:name});
   }
   await new Promise(resolve => setImmediate(resolve));
+  assert.match(get('projectReadout').textContent,/Illinois Beach/);
+  assert.equal(get('mode').value,'lake');
+  assert.equal(get('mode').disabled,true);
+  assert.equal(get('targetLevel').value,'176');
+  assert.match(get('provenanceReadout').textContent,/IGLD85/);
+  assert.equal(get('targetLevel').min,'166');
+  get('targetLevel').value='180';
+  get('reset').dispatch('click');
+  assert.match(get('levelReadout').textContent,/176/);
+  get('terrainPreset').value='synthetic';get('terrainPreset').dispatch('change');
+  await new Promise(resolve => setImmediate(resolve));
   assert.match(get('projectReadout').textContent,/Synthetic saddle/);
+  assert.equal(get('mode').disabled,false);
   assert.ok(draws>0);
   assert.notEqual(get('volumeReadout').textContent,'0 m3');
   get('step').dispatch('click');
