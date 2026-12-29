@@ -76,7 +76,7 @@ and never fetches remotely unless `--remote` is explicitly specified (5.7 MB
 bounded HTTP range read for the North tile):
 
 ```sh
-/usr/bin/python3 scripts/import_coastal_tiles.py \
+/usr/bin/python3 scripts/import_coastal_north_tile.py \
   --remote --confirm-datum EPSG:5609 --access-date 2026-12-29 \
   --output-dir /tmp/reproduced-coastal-tiles
 ```

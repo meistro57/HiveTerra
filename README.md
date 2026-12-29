@@ -16,12 +16,17 @@ reference is the 176 m Lake Michigan chart low-water datum, not today's
 observed lake surface. See [source metadata, reproducible import, data
 limitations and datum review](docs/lake-michigan-data.md).
 
-The **Earth globe** is a separate navigation atlas with 259,200 actual
-GEBCO 2025 sampled elevation values, a lightweight WebGL renderer and
-Canvas2D fallback. Orbit/zoom and select coordinates; focus Illinois Beach
-to launch the independently sourced regional simulation. See
-[globe data, attribution and reproduction](docs/globe-data.md).
-The globe is not a global inundation model.
+The **Earth globe** is a separate continuous navigation atlas with 259,200
+actual GEBCO 2025 sampled elevation values, progressive visible-band streaming
+within a bounded cache, verified WGS84↔UTM16N horizontal transforms, explicit
+no-coverage readouts, a lightweight WebGL renderer and selectable Canvas2D
+low-power fallback. Orbit/zoom, inspect coordinates and verified coverage
+boundaries, and fly directly from the globe into Illinois Beach's 3D shoreline
+or 2D regional simulation (with deterministic round-trip return). See
+[globe data, attribution and reproduction](docs/globe-data.md) and
+[Mission 009 geospatial navigation & compatibility report](docs/atlas-navigation.md).
+The globe is navigation only — not a global inundation model or fake global
+high-resolution terrain.
 
 The separate `HiveTerra/data/synthetic-saddle.json` fixture is explicitly
 synthetic; never confuse it with measured Earth data.
@@ -31,9 +36,24 @@ map: depth-dependent colour, directional ripples, shoreline foam, analytic
 sky/sun reflections and solver-flux-modulated shading. Backends are WebGPU,
 WebGL2 and a capped CPU Canvas2D fallback, selectable explicitly or chosen
 automatically. It renders the existing solver state without changing terrain,
-water volume or navigation. Shading is not calibrated optics, a physical wave
-or current model, or a validated flood forecast. See
+water volume or navigation. Labelled hypothetical storm-surge (+0.5 m) and
+ice-melt sea-level (+0.8 m) presets are included; global sea level is not
+automatically equivalent to Great Lakes levels. Shading is not calibrated
+optics, a physical wave or current model, or a validated flood forecast. See
 [rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
+
+## Tiled regional terrain manifest
+
+Mission 007 adds a reproducible, datum-safe regional manifest and four-tile
+20 m extension around the existing Illinois Beach grid (60 × 200 cells,
+1.2 × 4.0 km) sourced from two pinned NOAA/USACE 2012 NCMP 1 m tiles. The
+existing 20 m grid remains the known-good `r0c0` fixture; three new tiles
+use only valid source contributors, keep no-data null, separate render LOD
+descriptors from the simulation grid, and carry SHA-256 checksums. The
+northward Wisconsin coverage gap is documented rather than filled; USGS 3DEP
+(NAVD88) and NCEI bathymetry (~90 m, lake low-water datum) were reviewed
+and not silently mixed. See [sources, manifest, loader/cache and limits](docs/regional-tiles.md)
+and open [the coverage view](HiveTerra/regions.html) through a local server.
 
 ## 3D Shoreline Observatory (Mission 006 & 008)
 
@@ -47,23 +67,28 @@ or current model, or a validated flood forecast. See
 
 - `HiveTerra/index.html` — regional UI and controls
 - `HiveTerra/globe.html` — interactive Earth atlas
-- `HiveTerra/globe-core.js`, `globe-render.js`, `globe.js` — data, sphere geometry, rendering and interaction
+- `HiveTerra/globe-core.js`, `globe-geo.js`, `globe-render.js`, `globe.js` — data, geodesy/streaming/handoff, sphere geometry, rendering and interaction
 - `HiveTerra/data/globe/` — pinned GEBCO-derived 0.5° navigation data
 - `scripts/import_gebco_globe.py` — reproducible bounded global sample import
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
+- `HiveTerra/terrain-tiles.js` — Mission 007 regional manifest validation, seam/overlap checks, bounded tile loader/cache and LOD guard
+- `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled manifest provenance/coverage view
+- `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled importer (explicit HTTP Range or local originals)
+- `HiveTerra/data/lake-michigan-region.json`, `data/regions/` — regional tile manifest, new measured tiles and checksums
 - `HiveTerra/water-render.js` — Mission 005 cinematic water shading, CPU/WebGL2/WebGPU backends and quality profiles
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
 - `HiveTerra/tiles.js` — Mission 007 datum-safe regional tile manifest validator, seam checker, LOD 0/LOD 1 separator and bounded LRU tile loader with cancellation
 - `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid (known-good South fixture)
 - `HiveTerra/data/coastal-tiles/` — Mission 007 verified two-tile Illinois Beach corridor manifest (`manifest.json`), adjacent North (Zion Shore) 20 m tile, and 40 m render-only LOD 1 previews
-- `scripts/import_lake_michigan.py`, `scripts/import_coastal_tiles.py` — bounded, reproducible GDAL and pure-stdlib tiled GeoTIFF importers
+- `scripts/import_lake_michigan.py`, `scripts/import_coastal_north_tile.py` — bounded, reproducible GDAL and pure-stdlib north-tile GeoTIFF importers
 - `HiveTerra/solver.js` — illustrative conservative four-neighbour exchange solver (`validate` + `createSimulation`), also
   loadable from Node for headless checks
 - `HiveTerra/data/synthetic-saddle.json` — synthetic demo terrain
   (format `hiveterra-grid-v1`)
 - `tests/test_hiveterra.py` — stdlib-only Python checks of the grid format
   and the JS asset identifiers
+- `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py`, `tests/tiles.test.cjs`, `tests/test_import_coastal_north_tile.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
 
 ## Run the demo
 
@@ -84,6 +109,7 @@ no-data count; the official metadata link is available without exposing local pa
 
 - **Mode** — lake fixed for measured regional grids; legacy synthetic grids support ocean or lake
 - **Target boundary level** (m), **rise rate** (m/h), **playback speed**
+- **Scenario preset** — Manual, hypothetical storm surge (+0.5 m) or hypothetical ice-melt sea level (+0.8 m); offsets are illustrative, not Great Lakes forecasts
 - **Run / Step / Reset**
 - **View** — illustrative water depth or exchange-speed proxy
 - **Renderer** — Auto (WebGPU → WebGL2 → CPU), WebGPU, WebGL2, or CPU canvas
@@ -102,6 +128,7 @@ python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
 python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
+node tests/atlas_navigation_audit.mjs
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
@@ -153,12 +180,17 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 - [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): first NOAA/USACE historical shoreline subset and datum-safe v2/import pipeline. USGS and GEBCO remain separate sources for future validated transformations and globe work.
 - [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): pinned GEBCO-data globe, spherical WebGL/Canvas rendering, geographic picking and explicit Illinois Beach handoff.
 - [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): illustrative real-time water shading with WebGPU/WebGL2/CPU fallbacks, solver-flux-modulated ripples/foam, depth colour and labelled controls.
+- [Mission 007 — tiled coastal terrain ingestion (#16)](https://github.com/meistro57/HiveTerra/issues/16): new reproducible stdlib importer, regional manifest with four tiles, checksum/seam/overlap checks, bounded cancellable tile loader/cache, documented coverage blocker and displayed provenance/coverage. The existing 20 m grid remains the known-good fixture; render LODs stay separate from simulation input.
 
 Mission 005's renderer is visual-only: it does not add a momentum-solving
 hydrodynamic or wave model, lake-wide multi-source mosaic or live observed
-water level. Reflections, foam, ripples and palette choices are illustrative
-artistic approximations; hardware GPU performance on phones and Raspberry Pi
-still needs real-device verification. [Future wave-tank research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate numerical-model investigation.
+water level. Its hypothetical storm-surge and ice-melt sea-level presets are
+labelled illustrative offsets; global sea level is not automatically a Great
+Lakes lake-level prediction. Reflections, foam, ripples and palette choices
+are illustrative artistic approximations; hardware GPU performance on phones
+and Raspberry Pi still needs real-device verification. [Future wave-tank
+research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate
+numerical-model investigation.
 
 ## License
 

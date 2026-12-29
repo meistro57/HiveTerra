@@ -3,51 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>HiveTerra — Earth Atlas</title>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="globe.css">
 </head>
-<body>
+<body data-backend="starting">
 <header class="atlas-header">
-  <div><h1>HiveTerra</h1><p class="atlas-subtitle">Earth atlas</p></div>
+  <div><h1>HiveTerra</h1><p class="atlas-subtitle">Continuous Earth atlas &amp; geospatial navigation</p></div>
   <nav class="atlas-nav" aria-label="HiveTerra views"><a href="index.html">Regional simulation</a><a href="globe.html" aria-current="page">Earth globe</a><a href="landscape/">3D shoreline</a><a href="ocean-lab/">Offshore lab</a></nav>
 </header>
 <main class="atlas-main">
   <section class="atlas-workspace" aria-label="Earth globe and region explorer">
     <div class="atlas-viewport">
       <div class="atlas-toolbar">
-        <span id="rendererStatus" role="status">Loading globe data…</span><button id="retryGlobe" type="button" hidden>Retry</button>
-        <div class="atlas-actions"><button id="zoomOut" type="button" aria-label="Zoom out">−</button><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="resetView" type="button">Reset view</button><button id="selectCenter" type="button">Select centre</button></div>
+        <div class="atlas-status-stack">
+          <span id="rendererStatus" role="status">Loading globe data…</span>
+          <span id="streamReadout" class="atlas-meta">Visible LOD streaming…</span>
+        </div>
+        <button id="retryGlobe" type="button" hidden>Retry</button>
+        <div class="atlas-actions">
+          <label class="atlas-mode-label">Path
+            <select id="renderMode" aria-label="Globe rendering path">
+              <option value="auto" selected>Auto (WebGL → Canvas2D)</option>
+              <option value="cpu">Low-power Canvas2D</option>
+            </select>
+          </label>
+          <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          <button id="resetView" type="button">Reset view</button>
+          <button id="selectCenter" type="button">Select centre</button>
+        </div>
       </div>
       <div id="globeStage" tabindex="0" role="group" aria-label="Interactive Earth sphere. Drag to orbit, pinch or scroll to zoom, click to select. Keyboard arrows orbit, plus or minus zoom.">
         <canvas id="globeGPU" aria-hidden="true" hidden></canvas>
         <canvas id="globeCPU" aria-hidden="true" hidden></canvas>
         <canvas id="globeMarkers" aria-hidden="true"></canvas>
+        <div id="handoffBanner" class="atlas-handoff" role="status" hidden></div>
         <div id="globeLoading" role="status">Loading the GEBCO global elevation samples…</div>
       </div>
-      <div class="atlas-footer"><span id="centerReadout">Centre —</span><span id="zoomReadout">1×</span><span>Drag to orbit · scroll or pinch to zoom</span></div>
+      <div class="atlas-footer">
+        <span id="centerReadout">Centre —</span>
+        <span id="cursorReadout" class="atlas-cursor">Hover or select coordinates</span>
+        <span id="zoomReadout">1.0×</span>
+      </div>
+      <div class="atlas-lod-bar">
+        <span id="lodReadout">Global orbit · 0.5° GEBCO samples</span>
+        <span>Drag to orbit · pinch or scroll to zoom · no fake global high-res terrain</span>
+      </div>
       <div class="atlas-legend" aria-label="Illustrative elevation colours"><span>Deep ocean</span><div></div><span>High terrain</span></div>
     </div>
     <aside class="atlas-sidebar">
-      <h2>Selected location</h2>
+      <div class="sidebar-head">
+        <h2>Selected location</h2>
+        <span id="coverageBadge" class="coverage-badge" data-state="none">No local coverage</span>
+      </div>
       <p id="selectionReadout" aria-live="polite">Select a point on the globe.</p>
-      <dl><dt>Globe sample</dt><dd id="elevationReadout">—</dd><dt>Resolution</dt><dd>0.5° point samples</dd></dl>
-      <p id="regionStatus">Only available regional datasets can launch a simulation.</p>
+      <dl>
+        <dt>GEBCO sample</dt><dd id="elevationReadout">—</dd>
+        <dt>Global vertical ref</dt><dd>WGS84 / assumed MSL</dd>
+        <dt>Projected UTM</dt><dd id="utmReadout">—</dd>
+        <dt>Global spacing</dt><dd>0.5° point samples</dd>
+      </dl>
+      <p id="regionStatus">Only registered measured regional datasets can launch a local simulation.</p>
       <div class="atlas-region">
-        <h2>Available simulation</h2>
+        <div class="region-head">
+          <h2>Registered survey</h2>
+          <span class="region-pill">Verified bounds</span>
+        </div>
         <strong>Illinois Beach — Lake Michigan</strong>
-        <p>Historical NOAA / USACE terrain · 20 m cells · IGLD85 chart datum</p>
-        <button id="focusRegion" type="button">Locate on globe</button>
-        <a id="openRegion" class="region-launch" href="index.html?terrain=lake">Open regional simulation</a>
+        <p>NOAA / USACE 2012 · 20 m cells · 1.2 × 1.0 km<br>Horizontal: EPSG:6345 (UTM 16N)<br>Vertical: EPSG:5609 (IGLD85, 176 m chart datum)</p>
+        <button id="focusRegion" type="button">Locate &amp; frame boundary</button>
+        <button id="enterSurvey3D" type="button" class="region-launch primary-launch">Fly to 3D shoreline survey</button>
+        <a id="openRegion" class="region-launch secondary-launch" href="index.html?terrain=lake">Open 2D regional flow map</a>
       </div>
       <h2>Global elevation data</h2>
       <p id="globalProvenance">GEBCO 2025, ice-surface version. A coarse terrain model, not a global flood or wave simulation.</p>
       <a href="https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid" target="_blank" rel="noopener noreferrer">GEBCO source and terms</a>
-      <p class="atlas-caveat">Global heights use an assumed mean-sea-level reference; they are not comparable directly to Lake Michigan's IGLD85 levels. Colours and relief are illustrative. No use for navigation or safety decisions.</p>
+      <p class="atlas-caveat">Global heights use an assumed mean-sea-level reference and remain strictly separate from Lake Michigan's IGLD85 vertical datum. Visible bands stream within a bounded 506 KiB cache; outside registered boundaries no synthetic high-resolution terrain is generated. Navigation only — not a global flood solve or safety tool.</p>
     </aside>
   </section>
 </main>
 <script src="globe-core.js"></script>
+<script src="globe-geo.js"></script>
 <script src="globe-render.js"></script>
 <script src="globe.js"></script>
 </body>

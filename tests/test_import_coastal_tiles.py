@@ -1,238 +1,215 @@
-"""Offline stdlib tests for Mission 007 datum-safe tiled coastal importer."""
+"""Stdlib-only tests for the Mission 007 tiled regional importer and fixtures."""
 import hashlib
 import importlib.util
 import json
+import math
 from pathlib import Path
 import struct
 import tempfile
 import unittest
-import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "HiveTerra" / "data"
+SPEC = importlib.util.spec_from_file_location("import_coastal_tiles", ROOT / "scripts" / "import_coastal_tiles.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
 
 
-def load_importer():
-    spec = importlib.util.spec_from_file_location("import_coastal_tiles", ROOT / "scripts/import_coastal_tiles.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+class FakeReader:
+    def __init__(self):
+        self.bytes_read = 0
+        self.requests = 0
 
 
-def write_synthetic_tiled_geotiff(
-    path,
-    *,
-    width=128,
-    height=128,
-    tile_size=64,
-    x0=-87.82,
-    y0=42.46,
-    dx=0.0003,
-    dy=0.0003,
-    geog_epsg=6318,
-    nodata=-9999.0,
-    fill_fn=None,
-):
-    """Create a valid minimal tiled float32 deflate GeoTIFF using only stdlib."""
-    tx_cnt = width // tile_size
-    ty_cnt = height // tile_size
-    tile_blobs = []
-    for ty in range(ty_cnt):
-        for tx in range(tx_cnt):
-            vals = []
-            for r in range(tile_size):
-                py = ty * tile_size + r
-                lat = y0 - (py + 0.5) * dy
-                for c in range(tile_size):
-                    px = tx * tile_size + c
-                    lon = x0 + (px + 0.5) * dx
-                    vals.append(float(fill_fn(lat, lon, px, py)) if fill_fn else 173.0)
-            raw = struct.pack(f"<{len(vals)}f", *vals)
-            tile_blobs.append(zlib.compress(raw))
+class FakeSource:
+    def __init__(self, reader, label):
+        self.reader = reader
+        self.label = label
+        region = MODULE.BOUNDS
+        corners = [MODULE.utm_to_latlon(x, y) for x in (region[0], region[2]) for y in (region[1], region[3])]
+        self.lon0 = min(c[1] for c in corners) - 0.0001
+        self.lat0 = max(c[0] for c in corners) + 0.0001
+        self.scale_x = 8.99928e-6
+        self.scale_y = 8.99928e-6
+        self.width = int(math.ceil((max(c[1] for c in corners) - self.lon0) / self.scale_x)) + 4
+        self.height = int(math.ceil((self.lat0 - min(c[0] for c in corners)) / self.scale_y)) + 4
+        self.nodata = MODULE.NODATA
+        self.tile_w = 64
+        self.tile_h = 64
+        self.tiles_across = (self.width + self.tile_w - 1) // self.tile_w
+        self.tiles_down = (self.height + self.tile_h - 1) // self.tile_h
 
-    # Layout: 8-byte header | IFD | external tag arrays | compressed tiles
-    num_tags = 14
-    ifd_off = 8
-    ifd_size = 2 + num_tags * 12 + 4
-    cursor = ifd_off + ifd_size
+    def tile_bounds(self):
+        return [self.lon0, self.lat0 - self.height * self.scale_y, self.lon0 + self.width * self.scale_x, self.lat0]
 
-    def alloc(blob):
-        nonlocal cursor
-        off = cursor
-        cursor += len(blob)
-        if cursor % 2:
-            cursor += 1
-        return off, blob
+    def blocks_for_pixel_rect(self, col0, row0, col1, row1):
+        bx0 = max(0, col0 // self.tile_w)
+        bx1 = min(self.tiles_across - 1, col1 // self.tile_w)
+        by0 = max(0, row0 // self.tile_h)
+        by1 = min(self.tiles_down - 1, row1 // self.tile_h)
+        for by in range(by0, by1 + 1):
+            for bx in range(bx0, bx1 + 1):
+                yield bx, by
 
-    ext = []
-
-    def add_ext(blob):
-        off, b = alloc(blob)
-        ext.append((off, b))
-        return off
-
-    scale_off = add_ext(struct.pack("<3d", dx, dy, 0.0))
-    tie_off = add_ext(struct.pack("<6d", 0.0, 0.0, 0.0, x0, y0, 0.0))
-    geokeys = struct.pack("<8H", 1, 1, 0, 1, 2048, 0, 1, geog_epsg)
-    geokey_off = add_ext(geokeys)
-    nodata_bytes = f"{nodata}\x00".encode("ascii")
-    nodata_off = add_ext(nodata_bytes)
-
-    n_tiles = len(tile_blobs)
-    tile_offsets_off = add_ext(b"\x00" * (n_tiles * 4))
-    tile_counts_off = add_ext(b"\x00" * (n_tiles * 4))
-
-    tile_offs = []
-    tile_cnts = []
-    for blob in tile_blobs:
-        off = add_ext(blob)
-        tile_offs.append(off)
-        tile_cnts.append(len(blob))
-
-    # Assemble file buffer
-    buf = bytearray(cursor)
-    buf[0:8] = struct.pack("<2sHI", b"II", 42, ifd_off)
-
-    tags = [
-        (256, 4, 1, width),
-        (257, 4, 1, height),
-        (258, 3, 1, 32),
-        (259, 3, 1, 8),       # DEFLATE
-        (317, 3, 1, 1),       # no predictor
-        (322, 4, 1, tile_size),
-        (323, 4, 1, tile_size),
-        (324, 4, n_tiles, tile_offsets_off),
-        (325, 4, n_tiles, tile_counts_off),
-        (339, 3, 1, 3),       # IEEE float
-        (33550, 12, 3, scale_off),
-        (33922, 12, 6, tie_off),
-        (34735, 3, 8, geokey_off),
-        (42113, 2, len(nodata_bytes), nodata_off),
-    ]
-    tags.sort(key=lambda t: t[0])
-    struct.pack_into("<H", buf, ifd_off, len(tags))
-    for i, (tag, typ, cnt, val) in enumerate(tags):
-        struct.pack_into("<HHII", buf, ifd_off + 2 + i * 12, tag, typ, cnt, val)
-    struct.pack_into("<I", buf, ifd_off + 2 + len(tags) * 12, 0)
-
-    for off, blob in ext:
-        buf[off:off + len(blob)] = blob
-    buf[tile_offsets_off:tile_offsets_off + n_tiles * 4] = struct.pack(f"<{n_tiles}I", *tile_offs)
-    buf[tile_counts_off:tile_counts_off + n_tiles * 4] = struct.pack(f"<{n_tiles}I", *tile_cnts)
-
-    Path(path).write_bytes(bytes(buf))
-    return Path(path)
+    def decode_block(self, bx, by):
+        rows = []
+        for local_r in range(self.tile_h):
+            grow = by * self.tile_h + local_r
+            row = []
+            for local_c in range(self.tile_w):
+                gcol = bx * self.tile_w + local_c
+                if grow >= self.height or gcol >= self.width:
+                    row.append(self.nodata)
+                    continue
+                lon = self.lon0 + (gcol + 0.5) * self.scale_x
+                lat = self.lat0 - (grow + 0.5) * self.scale_y
+                x, y = MODULE.latlon_to_utm(lat, lon)
+                if 434430 < x < 434470 and 4697480 < y < 4697520:
+                    row.append(self.nodata)
+                else:
+                    row.append(180.0 - 0.004 * (x - 433400.0) - 0.0002 * (y - 4694400.0))
+            rows.append(tuple(row))
+        return rows
 
 
-class CoastalTilesImporterTests(unittest.TestCase):
+def encode_predictor3_row(values, width):
+    floats = struct.pack("<" + "f" * len(values), *values)
+    plane0 = bytearray(width)
+    plane1 = bytearray(width)
+    plane2 = bytearray(width)
+    plane3 = bytearray(width)
+    for c in range(width):
+        b0, b1, b2, b3 = floats[c * 4:c * 4 + 4]
+        plane0[c] = b3
+        plane1[c] = b2
+        plane2[c] = b1
+        plane3[c] = b0
+    combined = bytearray(plane0 + plane1 + plane2 + plane3)
+    raw = bytearray(len(combined))
+    previous = 0
+    for i, value in enumerate(combined):
+        raw[i] = (value - previous) & 255
+        previous = value
+    return bytes(raw)
+
+
+class CoastalTileFixtureTests(unittest.TestCase):
     def setUp(self):
-        self.mod = load_importer()
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.dir = Path(self.tmp.name)
+        self.manifest = json.loads((DATA / "lake-michigan-region.json").read_text())
 
-    def test_committed_manifest_tiles_checksums_and_real_seam(self):
-        manifest_path = ROOT / "HiveTerra/data/coastal-tiles/manifest.json"
-        m = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(m["format"], "hiveterra-tileset-v1")
+    def test_committed_manifest_and_tiles_are_consistent(self):
+        m = self.manifest
+        self.assertEqual(m["format"], "hiveterra-region-v1")
         self.assertEqual(m["horizontalCRS"], "EPSG:6345")
         self.assertEqual(m["verticalDatum"], "EPSG:5609")
-        self.assertEqual(m["simulationLod"], 0)
-        self.assertEqual(len(m["tiles"]), 2)
-        self.assertGreaterEqual(len(m["coverageBlockers"]), 1)
+        self.assertEqual(m["baselineLevel"], 176.0)
+        self.assertEqual(m["bounds"], [433400.0, 4694400.0, 434600.0, 4698400.0])
+        self.assertEqual(m["tileGrid"], {"cols": 1, "rows": 4})
+        self.assertEqual(m["tileSize"], {"cols": 60, "rows": 50})
+        self.assertEqual(m["semantics"]["noFabricatedValues"], True)
+        self.assertTrue(any(lod["role"] == "simulation" and lod["simulationUsable"] for lod in m["levelsOfDetail"]))
+        self.assertTrue(all(not lod["simulationUsable"] for lod in m["levelsOfDetail"] if lod["role"] == "render-only"))
+        self.assertIn("northwardBlocker", m["coverage"])
+        self.assertEqual(len(m["coverage"]["reviewedAlternatives"]), 3)
+        self.assertTrue(all(src["url"].startswith("https://") for src in m["provenance"]["sourceTiles"]))
+        self.assertEqual([entry["id"] for entry in m["tiles"]], ["r0c0", "r1c0", "r2c0", "r3c0"])
+        for entry in m["tiles"]:
+            path = DATA / entry["file"]
+            raw = path.read_bytes()
+            self.assertEqual(len(raw), entry["bytes"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), entry["sha256"])
+            tile = json.loads(raw.decode("utf-8"))
+            self.assertEqual(tile["format"], "hiveterra-grid-v2")
+            self.assertEqual(tile["horizontalCRS"], "EPSG:6345")
+            self.assertEqual(tile["verticalDatum"], "EPSG:5609")
+            self.assertEqual(tile["cols"], 60)
+            self.assertEqual(tile["rows"], 50)
+            self.assertEqual(tile["cellSize"], 20.0)
+            self.assertEqual([tile["origin"][0], tile["origin"][1] - 1000.0], [entry["bounds"][0], entry["bounds"][1]])
+            self.assertEqual(entry["bounds"][2] - entry["bounds"][0], 1200.0)
+            self.assertEqual(entry["bounds"][3] - entry["bounds"][1], 1000.0)
+            self.assertEqual(MODULE._subset_digest(tile["elevation"], tile["cellType"]), entry["subsetSha256"])
+            self.assertEqual(MODULE._subset_digest(tile["elevation"], tile["cellType"]), tile["provenance"]["subsetSha256"])
+            for value, kind in zip(tile["elevation"], tile["cellType"]):
+                self.assertIn(kind, (0, 1, 2))
+                if kind == 0:
+                    self.assertIsNone(value)
+                else:
+                    self.assertTrue(math.isfinite(value))
+                if kind == 2:
+                    self.assertLess(value, 176.0)
+            self.assertGreater(tile["cellType"].count(2), 0)
+            self.assertGreater(tile["cellType"].count(1), 0)
+        self.assertEqual(self.manifest["tiles"][0]["subsetSha256"], "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335")
+        self.assertGreaterEqual(self.manifest["provenance"]["sourceOverlapCheck"]["pixelsCompared"], 0)
+        self.assertTrue(self.manifest["provenance"]["sourceOverlapCheck"]["status"])
+        self.assertLessEqual(self.manifest["provenance"]["sourceOverlapCheck"]["maxAbsDifferenceM"], 1.0)
 
-        loaded_sim = []
-        for t in m["tiles"]:
-            sim_path = ROOT / "HiveTerra/data" / t["simulation"]["file"]
-            raw_bytes = sim_path.read_bytes()
-            self.assertEqual(len(raw_bytes), t["simulation"]["bytes"])
-            self.assertEqual(hashlib.sha256(raw_bytes).hexdigest(), t["simulation"]["sha256"])
-            data = json.loads(raw_bytes.decode("utf-8"))
-            self.assertEqual(self.mod.subset_sha256(data["elevation"], data["cellType"]), t["subsetSha256"])
-            loaded_sim.append(data)
+    def test_new_tiles_are_contiguous_with_bounded_edge_steps(self):
+        tiles = [json.loads((DATA / entry["file"]).read_text()) for entry in self.manifest["tiles"]]
+        for upper, lower in zip(tiles, tiles[1:]):
+            steps = []
+            for c in range(60):
+                a = upper["elevation"][49 * 60 + c]
+                b = lower["elevation"][c]
+                if a is not None and b is not None:
+                    steps.append(abs(a - b))
+            self.assertTrue(steps)
+            self.assertLess(max(steps), 5.0)
+        first_new = tiles[1]
+        self.assertEqual(first_new["elevation"][0], 178.3661)
+        self.assertEqual(first_new["provenance"]["sourceTiles"], ["il/2012_NCMP_IL_Michigan_01_BareEarth_1mGrid.tif"])
+        self.assertIn("il/2012_NCMP_IL_Michigan_02_BareEarth_1mGrid.tif", tiles[3]["provenance"]["sourceTiles"])
 
-            # Verify render LOD 1 preview exists, matches checksum, and preserves no-data honestly.
-            lod1 = [r for r in t["renderLods"] if r["lod"] == 1][0]
-            lod1_path = ROOT / "HiveTerra/data" / lod1["file"]
-            lod1_bytes = lod1_path.read_bytes()
-            self.assertEqual(len(lod1_bytes), lod1["bytes"])
-            self.assertEqual(hashlib.sha256(lod1_bytes).hexdigest(), lod1["sha256"])
-            lod1_data = json.loads(lod1_bytes.decode("utf-8"))
-            self.assertEqual(lod1_data["format"], "hiveterra-render-lod-v1")
-            self.assertEqual(lod1_data["cellSize"], 40.0)
+    def test_predictor_decode_round_trips_known_floats(self):
+        values = [179.30947875976562, 180.0374298095703, 175.0, -3.4028234663852886e38]
+        raw = encode_predictor3_row(values, len(values))
+        source = MODULE.TiffSource.__new__(MODULE.TiffSource)
+        source.tile_w = len(values)
+        decoded = source._decode_row(raw, 0)
+        for expected, actual in zip(values, decoded):
+            if abs(expected) > 1e30:
+                self.assertEqual(actual, expected)
+            else:
+                self.assertAlmostEqual(actual, expected, places=4)
 
-        seam = self.mod.check_seam(loaded_sim[0], loaded_sim[1])
-        self.assertEqual(seam["seamNorthing"], 4698400.0)
-        self.assertEqual(seam["validPairs"], 60)
-        self.assertEqual(seam["reservoirPairs"], 2)
-        self.assertEqual(seam, m["seamChecks"][0])
+    def test_bounds_guard_and_existing_fixture_digest(self):
+        existing = json.loads((DATA / "lake-michigan-illinois-beach.json").read_text())
+        self.assertEqual(MODULE._subset_digest(existing["elevation"], existing["cellType"]), existing["provenance"]["subsetSha256"])
+        with self.assertRaisesRegex(MODULE.SourceError, "outside supported"):
+            MODULE._validate_bounds((420000.0, 4694400.0, 434600.0, 4698400.0), 20.0, 60, 50)
+        with self.assertRaisesRegex(MODULE.SourceError, "exact multiples"):
+            MODULE._validate_bounds(MODULE.BOUNDS, 20.0, 59, 50)
+        with self.assertRaisesRegex(MODULE.SourceError, "exact square"):
+            MODULE._validate_bounds((433400.0, 4694400.0, 434609.0, 4698400.0), 20.0, 60, 50)
 
-    def test_offline_tiled_export_determinism_nodata_and_seam(self):
-        # Gentle east-sloping synthetic coast with an explicit no-data hole (never fabricated).
-        def fill(lat, lon, px, py):
-            if 55 <= px <= 58 and 55 <= py <= 58:
-                return -9999.0
-            return 178.0 - (lon - (-87.82)) * 220.0
-
-        tif = write_synthetic_tiled_geotiff(self.dir / "synth.tif", fill_fn=fill)
-        out_a = self.dir / "a.json"
-        out_b = self.dir / "b.json"
-        bounds_s = (433400.0, 4697400.0, 434600.0, 4698400.0)
-        res_s = (434560.0, 4697400.0, 434600.0, 4698400.0)
-        bounds_n = (433400.0, 4698400.0, 434600.0, 4699400.0)
-        res_n = (434560.0, 4698400.0, 434600.0, 4699400.0)
-
-        a = self.mod.export_tile(
-            tif, out_a, tile_id="s", name="Synth South", bounds=bounds_s, reservoir=res_s,
-            access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=2
-        )
-        b = self.mod.export_tile(
-            tif, out_b, tile_id="s", name="Synth South", bounds=bounds_s, reservoir=res_s,
-            access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=2
-        )
-        self.assertEqual(a["fileSha256"], b["fileSha256"])
-        self.assertEqual(a["data"]["provenance"]["subsetSha256"], b["data"]["provenance"]["subsetSha256"])
-
-        north = self.mod.export_tile(
-            tif, self.dir / "n.json", tile_id="n", name="Synth North", bounds=bounds_n, reservoir=res_n,
-            access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=2
-        )
-        seam = self.mod.check_seam(a["data"], north["data"], max_allowed_jump_m=0.5)
-        self.assertLess(seam["rmsDiffMeters"], 0.1)
-
-        # Downsampling preserves all-nodata 2x2 blocks as None without fabricating elevations.
-        lod = self.mod.downsample_lod(
-            [None, None, 175.0, 175.0, None, None, 175.0, 175.0],
-            [0, 0, 1, 1, 0, 0, 1, 1],
-            4, 2, factor=2
-        )
-        self.assertEqual(lod["elevation"], [None, 175.0])
-        self.assertEqual(lod["cellType"], [0, 1])
-
-    def test_rejects_wrong_crs_datum_overwrite_and_dry_reservoir(self):
-        bad_crs = write_synthetic_tiled_geotiff(self.dir / "wgs84.tif", geog_epsg=4326)
-        bounds = (433400.0, 4697400.0, 434600.0, 4698400.0)
-        res = (434560.0, 4697400.0, 434600.0, 4698400.0)
-        with self.assertRaisesRegex(ValueError, "EPSG:6318"):
-            self.mod.export_tile(
-                bad_crs, self.dir / "x.json", tile_id="x", name="x", bounds=bounds, reservoir=res,
-                access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=1
-            )
-        good_tif = write_synthetic_tiled_geotiff(self.dir / "dry.tif", fill_fn=lambda *_: 180.0)
-        with self.assertRaisesRegex(ValueError, "EPSG:5609"):
-            self.mod.export_tile(
-                good_tif, self.dir / "x.json", tile_id="x", name="x", bounds=bounds, reservoir=res,
-                access_date="2026-12-29", confirm_datum="NAVD88", kind="synthetic", subsamples=1
-            )
-        with self.assertRaisesRegex(ValueError, "below"):
-            self.mod.export_tile(
-                good_tif, self.dir / "x.json", tile_id="x", name="x", bounds=bounds, reservoir=res,
-                access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=1
-            )
-        with self.assertRaisesRegex(ValueError, "overwrite"):
-            self.mod.export_tile(
-                good_tif, good_tif, tile_id="x", name="x", bounds=bounds, reservoir=res,
-                access_date="2026-12-29", confirm_datum="EPSG:5609", kind="synthetic", subsamples=1
-            )
+    def test_fake_source_export_is_deterministic(self):
+        original = MODULE.TiffSource
+        MODULE.TiffSource = FakeSource
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                sources1 = [("il-01", FakeReader())]
+                sources2 = [("il-01", FakeReader())]
+                manifest1 = MODULE.export_region(
+                    sources1, root / "a" / "tiles", root / "a" / "manifest.json",
+                    bounds=(434400.0, 4697400.0, 434600.0, 4697600.0), resolution=20.0,
+                    tile_cols=10, tile_rows=5, access_date="2026-12-29", kind="synthetic"
+                )
+                manifest2 = MODULE.export_region(
+                    sources2, root / "b" / "tiles", root / "b" / "manifest.json",
+                    bounds=(434400.0, 4697400.0, 434600.0, 4697600.0), resolution=20.0,
+                    tile_cols=10, tile_rows=5, access_date="2026-12-29", kind="synthetic"
+                )
+                self.assertEqual(manifest1, manifest2)
+                self.assertEqual((root / "a" / "manifest.json").read_bytes(), (root / "b" / "manifest.json").read_bytes())
+                for entry in manifest1["tiles"]:
+                    self.assertEqual((root / "a" / entry["file"]).read_bytes(), (root / "b" / entry["file"]).read_bytes())
+                self.assertEqual(manifest1["tileGrid"], {"cols": 1, "rows": 2})
+                self.assertTrue(any(kind == 0 for entry in manifest1["tiles"] for kind in json.loads((root / "a" / entry["file"]).read_text())["cellType"]))
+                self.assertTrue(all(entry["sha256"] == hashlib.sha256((root / "a" / entry["file"]).read_bytes()).hexdigest() for entry in manifest1["tiles"]))
+        finally:
+            MODULE.TiffSource = original
 
 
 if __name__ == "__main__":

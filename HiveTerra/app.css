@@ -22,7 +22,7 @@ select, input, button { font: inherit; color: var(--ink); background: var(--pane
 button { cursor: pointer; }
 button:hover { border-color: var(--accent); }
 #stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; margin-top: 16px; }
-#map { display: block; width: 100%; height: auto; background: #0b1724; border: 1px solid var(--line); border-radius: 10px; cursor: crosshair; image-rendering: auto; }
+#map { display: block; width: 100%; height: auto; background: #0b1724; border: 1px solid var(--line); border-radius: 10px; cursor: crosshair; image-rendering: auto; touch-action: manipulation; }
 #readout { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
 h2 { margin: 16px 0 8px; font-size: 16px; }
 #readout h2:first-child { margin-top: 0; }
@@ -47,4 +47,5 @@ code { color: var(--accent); }
 .globe-link { display:inline-block; color:#d7f8ff; background:var(--panel-2); border:1px solid var(--line); border-radius:7px; padding:9px 13px; text-decoration:none; }
 .globe-link:hover,.globe-link:focus-visible { border-color:var(--accent); }
 .render-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.scenario-note { margin: 10px 0 0; overflow-wrap: anywhere; }
 .legend-note { font-size: 11px; color: var(--muted); margin: 0; }

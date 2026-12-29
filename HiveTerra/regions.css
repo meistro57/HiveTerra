@@ -1,0 +1,16 @@
+.panel { margin-top: 16px; padding: 16px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.panel h2 { margin-top: 0; }
+#manifestSummary { grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); }
+#manifestSummary dd { text-align: left; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--muted); font-weight: 600; }
+.plain-list { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+.plain-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.status-ok { color: #8ee6a8; }
+.status-bad { color: #ff8f8f; }
+@media (max-width: 850px) {
+  #manifestSummary { grid-template-columns: 1fr; }
+  #manifestSummary dt { margin-top: 8px; }
+}

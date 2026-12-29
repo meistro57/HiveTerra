@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveTerra | Tiled regional terrain manifest</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="regions.css">
+</head>
+<body>
+<header>
+  <div class="regional-header"><h1>Tiled regional terrain</h1><nav aria-label="HiveTerra views"><a class="globe-link" href="index.html">Flow map</a> · <a class="globe-link" href="globe.html">Earth globe</a> · <a class="globe-link" href="landscape/">Shoreline</a> · <a class="globe-link" href="ocean-lab/">Offshore lab</a></nav></div>
+  <p id="regionNotice" class="warning">Loading regional dataset manifest and verifying tile checksums/seams…</p>
+  <p class="render-note">Tiled measured terrain ingestion only; not a validated hydrodynamic flood model, navigation or engineering product.</p>
+</header>
+<main>
+  <section id="manifestPanel" class="panel" aria-label="Dataset manifest summary">
+    <h2>Regional manifest</h2>
+    <dl id="manifestSummary">
+      <dt>Product</dt><dd id="productReadout">—</dd>
+      <dt>Horizontal frame</dt><dd id="crsReadout">—</dd>
+      <dt>Vertical datum</dt><dd id="datumReadout">—</dd>
+      <dt>Reference level</dt><dd id="baselineReadout">—</dd>
+      <dt>Region bounds</dt><dd id="boundsReadout">—</dd>
+      <dt>Simulation grid</dt><dd id="gridReadout">—</dd>
+      <dt>Tile dimensions</dt><dd id="tileGridReadout">—</dd>
+      <dt>Checksum status</dt><dd id="checksumReadout">—</dd>
+      <dt>Seam status</dt><dd id="seamReadout">—</dd>
+      <dt>Coverage status</dt><dd id="coverageReadout">—</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-label="Tiles">
+    <h2>Tiles</h2>
+    <div class="table-wrap"><table id="tileTable">
+      <thead><tr><th>Tile</th><th>Bounds (EPSG:6345 m)</th><th>Source tiles</th><th>Bytes</th><th>SHA-256</th><th>Status</th></tr></thead>
+      <tbody id="tileRows"><tr><td colspan="6">Loading tiles…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-label="Levels of detail">
+    <h2>Levels of detail</h2>
+    <p class="render-note">Only the 20 m simulation LOD is authoritative. Render LOD descriptors are preview-only and are rejected by the tile loader as simulation input.</p>
+    <ul id="lodRows" class="plain-list"></ul>
+  </section>
+
+  <section class="panel" aria-label="Provenance and coverage">
+    <h2>Provenance and coverage</h2>
+    <p id="provenanceReadout"></p>
+    <ul id="sourceList" class="plain-list"></ul>
+    <p id="coverageDetails"></p>
+    <ul id="alternativeList" class="plain-list"></ul>
+    <p class="render-note">Existing 20 m Lake Michigan grid remains the known-good fixture. New tiles are deterministic resamples of the pinned NOAA/USACE 2012 NCMP product; no-data cells stay null and are never fabricated. No paid tile services or credentials are used.</p>
+  </section>
+</main>
+<script src="terrain-tiles.js"></script>
+<script src="regions.js"></script>
+</body>
+</html>

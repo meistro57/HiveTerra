@@ -45,6 +45,11 @@ docs first):
 python3 scripts/import_gebco_globe.py --remote --output /tmp/hiveterra-globe
 /usr/bin/python3 scripts/import_lake_michigan.py --remote --confirm-datum EPSG:5609 \
   --access-date 2026-12-29 --output /tmp/reproduced-lake-michigan.json
+mkdir -p /tmp/hiveterra-region && cp HiveTerra/data/lake-michigan-illinois-beach.json /tmp/hiveterra-region/
+python3 scripts/import_coastal_tiles.py --remote --confirm-datum EPSG:5609 \
+  --access-date 2026-12-29 --output /tmp/hiveterra-region/tiles \
+  --manifest /tmp/hiveterra-region/manifest.json \
+  --existing-tile /tmp/hiveterra-region/lake-michigan-illinois-beach.json
 ```
 
 ## Layout
@@ -61,18 +66,30 @@ python3 scripts/import_gebco_globe.py --remote --output /tmp/hiveterra-globe
   backends, quality profiles, fallback selection and resource disposal.
 - `HiveTerra/app.js` — regional page DOM glue: preset/file loading, canvas
   rendering (renderer + overlays; legacy Canvas2D fallback), controls, run loop.
+- `HiveTerra/terrain-tiles.js` — UMD `HiveTerraTerrainTiles`: Mission 007
+  manifest validation, render-LOD guard, overlap/seam checks and bounded
+  cancellable tile loader/LRU cache with checksum verification and explicit
+  error codes. Never edits solver or renderer state.
+- `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled regional
+  manifest provenance/coverage/checksum/seam view (links from index nav).
 - `HiveTerra/globe-core.js` — UMD `HiveTerraGlobe`: pure sphere math, picking,
   manifest validation, Int16 decoding, false-color texture, `REGION` constant.
 - `HiveTerra/globe-render.js` — UMD `HiveTerraGlobeRender`: WebGL shader
   renderer and CPU Canvas2D pixel fallback.
 - `HiveTerra/globe.js` — globe page controller, pointer/keyboard input,
   data loading/checksum verification, renderer fallback.
-- `HiveTerra/index.html`, `globe.html`, `app.css`, `globe.css` — markup/styles;
-  element `id`s are a contract with the Node DOM-stub tests.
-- `HiveTerra/data/` — bundled immutable data: measured v2 Lake Michigan grid,
-  synthetic v1 saddle, `globe/` manifest + four `.i16` chunks.
-- `docs/` — provenance, datum, processing, rendering architecture and
-  reproduction details. Read these before touching data or solver assumptions.
+- `HiveTerra/index.html`, `globe.html`, `regions.html`, `app.css`, `globe.css`,
+  `regions.css` — markup/styles; element `id`s are a contract with the Node
+  DOM-stub tests.
+- `HiveTerra/data/` — bundled immutable data: measured v2 Lake Michigan grid
+  (known-good fixture / region tile `r0c0`), synthetic v1 saddle, Mission 007
+  regional manifest `lake-michigan-region.json` and new measured tiles under
+  `regions/lake-michigan-2012/`, `globe/` manifest + four `.i16` chunks.
+- `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled
+  importer (explicit Range reads or local originals; no GDAL needed).
+- `docs/` — provenance, datum, processing, rendering architecture, regional
+  tiled manifest/coverage blocker (`docs/regional-tiles.md`) and reproduction
+  details. Read these before touching data or solver assumptions.
 - `tests/` — Node `node:test` files (`*.test.cjs`), Python `unittest` files and
   optional Playwright browser smokes (`*_smoke.py`, `water_render_browser.py`).
 
