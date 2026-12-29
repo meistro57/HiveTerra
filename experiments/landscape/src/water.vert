@@ -1,13 +1,27 @@
 attribute float cellDepth;
 attribute vec2 cellUV;
 attribute vec4 shoreEdges;
-varying vec3 worldPos;
-varying float depthM;
-varying vec2 uvCell;
-varying vec4 edges;
-void main(){
-  vec4 world=modelMatrix*vec4(position,1.0);
-  worldPos=world.xyz;
-  depthM=cellDepth;uvCell=cellUV;edges=shoreEdges;
-  gl_Position=projectionMatrix*viewMatrix*world;
+attribute float cellSpeed;
+attribute vec2 shoreDir;
+
+varying vec3 vWorldPos;
+varying float vDepthM;
+varying vec2 vCellUV;
+varying vec4 vEdges;
+varying float vSpeed;
+varying vec2 vShoreDir;
+varying vec4 vReflClip;
+
+uniform mat4 uReflectionMatrix;
+
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  vDepthM = cellDepth;
+  vCellUV = cellUV;
+  vEdges = shoreEdges;
+  vSpeed = cellSpeed;
+  vShoreDir = shoreDir;
+  vReflClip = uReflectionMatrix * world;
+  gl_Position = projectionMatrix * viewMatrix * world;
 }
