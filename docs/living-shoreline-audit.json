@@ -1,0 +1,806 @@
+{
+  "format": "hiveterra-living-shoreline-audit-v1",
+  "date": "2026-12-29T21:03:51.129Z",
+  "verificationClass": "software-headless (Google Chrome + ANGLE Vulkan SwiftShader; CPU shallow-water reference + WebGL2/Canvas2D)",
+  "hardwareVerification": "not run; native desktop/mobile GPU FPS not measured and not claimed",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "softwareWebGL": true,
+  "initial": {
+    "living": {
+      "available": true,
+      "active": true,
+      "loading": false,
+      "ready": true,
+      "error": null,
+      "mode": "living",
+      "scenario": "rise",
+      "boundaryMode": "reservoir",
+      "targetLevelIgld85": 176.3,
+      "riseRateMHour": 0.6,
+      "playback": 300,
+      "cadenceMs": 100,
+      "quantumSeconds": 1,
+      "running": false,
+      "arrows": true,
+      "flowEffects": true,
+      "solverElapsed": 0,
+      "quantaExecuted": 0,
+      "snapshotElapsed": 0,
+      "snapshotCount": 1,
+      "lastReject": null,
+      "wetCells": 1704,
+      "snapshot": {
+        "format": "hiveterra-hydro-snapshot-v1",
+        "elapsedSimSeconds": 0,
+        "boundary": {
+          "mode": "reservoir",
+          "referenceLevelIgld85": 176,
+          "targetLevelIgld85": 176.3,
+          "reservoirLevelIgld85": 176,
+          "boundaryIn": 0,
+          "boundaryOut": 0
+        },
+        "ledger": {
+          "initialVolume": 2746323.681640625,
+          "currentVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0
+        },
+        "diagnostics": {
+          "elapsed": 0,
+          "steps": 0,
+          "calls": 0,
+          "volume": 2746323.681640625,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0,
+          "minDepth": 0,
+          "maxDepth": 5.64794921875,
+          "peakSpeed": 0,
+          "wetCells": 1704,
+          "wetFraction": 0.5886010362694301,
+          "wetArea": 681600,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "reservoirLevel": 0,
+          "kineticEnergy": 0,
+          "potentialEnergy": -58496949.41338309,
+          "totalEnergy": -58496949.41338309,
+          "maxWaveSpeed": 7.443546321205874,
+          "lastDt": 0,
+          "lastCfl": 0,
+          "maxCflObserved": 0,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_LAND_WALLS",
+            "severity": "info",
+            "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+          }
+        ],
+        "counts": {
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "wetCells": 1704,
+          "validCells": 2995
+        },
+        "source": {
+          "manifestFormat": "hiveterra-tileset-v1",
+          "manifestId": "lake-michigan-illinois-beach-corridor",
+          "tileId": "il-beach-0-0",
+          "tileName": "Illinois Beach — Lake Michigan",
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "checksumsVerified": true
+        },
+        "vertical": {
+          "surveyVerticalDatum": "EPSG:5609",
+          "localReferenceIgld85": 176,
+          "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m"
+        },
+        "nominalSurfaceRel": 0
+      },
+      "waterGeometryVertices": 10824,
+      "wetMaskTexture": true,
+      "arrowsVisible": false,
+      "waterModeLabel": "Living water — validated snapshot hydrodynamic mode"
+    },
+    "snapshot": {
+      "format": "hiveterra-hydro-snapshot-v1",
+      "elapsedSimSeconds": 0,
+      "boundary": {
+        "mode": "reservoir",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.3,
+        "reservoirLevelIgld85": 176,
+        "boundaryIn": 0,
+        "boundaryOut": 0
+      },
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2746323.681640625,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 0,
+        "boundaryOut": 0,
+        "residual": 0
+      },
+      "diagnostics": {
+        "elapsed": 0,
+        "steps": 0,
+        "calls": 0,
+        "volume": 2746323.681640625,
+        "initialVolume": 2746323.681640625,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 0,
+        "boundaryOut": 0,
+        "residual": 0,
+        "minDepth": 0,
+        "maxDepth": 5.64794921875,
+        "peakSpeed": 0,
+        "wetCells": 1704,
+        "wetFraction": 0.5886010362694301,
+        "wetArea": 681600,
+        "activeCells": 2895,
+        "reservoirCells": 100,
+        "reservoirLevel": 0,
+        "kineticEnergy": 0,
+        "potentialEnergy": -58496949.41338309,
+        "totalEnergy": -58496949.41338309,
+        "maxWaveSpeed": 7.443546321205874,
+        "lastDt": 0,
+        "lastCfl": 0,
+        "maxCflObserved": 0,
+        "cflLimit": 0.45,
+        "roundoffClipped": 0,
+        "clampedCalls": 0,
+        "maxSubstepsHit": 0,
+        "unstable": false,
+        "stopReason": "",
+        "instability": "",
+        "gridCells": 3000
+      },
+      "flags": [
+        {
+          "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+          "severity": "info",
+          "message": "48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+        },
+        {
+          "code": "CLOSED_LAND_WALLS",
+          "severity": "info",
+          "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+        }
+      ],
+      "counts": {
+        "activeCells": 2895,
+        "reservoirCells": 100,
+        "noDataCells": 5,
+        "wetCells": 1704,
+        "validCells": 2995
+      },
+      "source": {
+        "manifestFormat": "hiveterra-tileset-v1",
+        "manifestId": "lake-michigan-illinois-beach-corridor",
+        "tileId": "il-beach-0-0",
+        "tileName": "Illinois Beach — Lake Michigan",
+        "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+        "fileBytes": 63044,
+        "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+        "checksumsVerified": true
+      },
+      "vertical": {
+        "surveyVerticalDatum": "EPSG:5609",
+        "localReferenceIgld85": 176,
+        "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m"
+      },
+      "nominalSurfaceRel": 0
+    },
+    "counts": {
+      "activeCells": 2895,
+      "reservoirCells": 100,
+      "noDataCells": 5,
+      "wetCells": 1704,
+      "validCells": 2995
+    },
+    "controls": {
+      "waterMode": "living",
+      "runDisabled": true,
+      "initializeDisabled": true,
+      "resetDisabled": true,
+      "targetDisabled": true,
+      "rateDisabled": true,
+      "playbackDisabled": true,
+      "livingScenario": "rise",
+      "livingBoundary": "reservoir"
+    },
+    "readout": "Living water snapshot · prescribed reservoir 176.000 m IGLD85 · target 176.30 m IGLD85 · solver 0.0 s · rendered snapshot 0.0 s · playback 300× · cadence 100 ms · fixed 1 s solver quanta · snapshots 1 · wet 1704 active cells · boundary in 0.0 / out 0.0 m³ · residual 0.0e+0 m³ · flags: UNDER_RESOLVED_WET_DRY_FRONT, CLOSED_LAND_WALLS. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.",
+    "status": "WebGL2 · Balanced · Living water snapshot · reduced motion",
+    "canvas": {
+      "meanL": 161.72,
+      "stdL": 43.72,
+      "nonZeroRatio": 1
+    }
+  },
+  "activeRise": {
+    "stepMs": 254.3,
+    "living": {
+      "available": true,
+      "active": true,
+      "loading": false,
+      "ready": true,
+      "error": null,
+      "mode": "living",
+      "scenario": "rise",
+      "boundaryMode": "reservoir",
+      "targetLevelIgld85": 176.3,
+      "riseRateMHour": 0.6,
+      "playback": 300,
+      "cadenceMs": 100,
+      "quantumSeconds": 1,
+      "running": false,
+      "arrows": true,
+      "flowEffects": true,
+      "solverElapsed": 1800,
+      "quantaExecuted": 1800,
+      "snapshotElapsed": 1800,
+      "snapshotCount": 2,
+      "lastReject": null,
+      "wetCells": 1719,
+      "snapshot": {
+        "format": "hiveterra-hydro-snapshot-v1",
+        "elapsedSimSeconds": 1800,
+        "boundary": {
+          "mode": "reservoir",
+          "referenceLevelIgld85": 176,
+          "targetLevelIgld85": 176.3,
+          "reservoirLevelIgld85": 176.3,
+          "boundaryIn": 194983.97421260524,
+          "boundaryOut": 0
+        },
+        "ledger": {
+          "initialVolume": 2746323.681640625,
+          "currentVolume": 2941307.655853234,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 194983.97421260524,
+          "boundaryOut": 0,
+          "residual": 4.190951585769653e-9
+        },
+        "diagnostics": {
+          "elapsed": 1800,
+          "steps": 1800,
+          "calls": 1800,
+          "volume": 2941307.6558532347,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 194983.97421260524,
+          "boundaryOut": 0,
+          "residual": 4.6566128730773926e-9,
+          "minDepth": 0,
+          "maxDepth": 5.932546773348153,
+          "peakSpeed": 0.09311063500369118,
+          "wetCells": 1719,
+          "wetFraction": 0.5937823834196891,
+          "wetArea": 687600,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "reservoirLevel": 0.3,
+          "kineticEnergy": 302.29340284718825,
+          "potentialEnergy": -58224720.61888465,
+          "totalEnergy": -58224418.3254818,
+          "maxWaveSpeed": 7.64828688738072,
+          "lastDt": 1,
+          "lastCfl": 0.3824089960974969,
+          "maxCflObserved": 0.3824089960974969,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "50 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_LAND_WALLS",
+            "severity": "info",
+            "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+          }
+        ],
+        "counts": {
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "wetCells": 1719,
+          "validCells": 2995
+        },
+        "source": {
+          "manifestFormat": "hiveterra-tileset-v1",
+          "manifestId": "lake-michigan-illinois-beach-corridor",
+          "tileId": "il-beach-0-0",
+          "tileName": "Illinois Beach — Lake Michigan",
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "checksumsVerified": true
+        },
+        "vertical": {
+          "surveyVerticalDatum": "EPSG:5609",
+          "localReferenceIgld85": 176,
+          "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m"
+        },
+        "nominalSurfaceRel": 0.2845743063703615
+      },
+      "waterGeometryVertices": 10914,
+      "wetMaskTexture": true,
+      "arrowsVisible": true,
+      "waterModeLabel": "Living water — validated snapshot hydrodynamic mode"
+    },
+    "snapshot": {
+      "format": "hiveterra-hydro-snapshot-v1",
+      "elapsedSimSeconds": 1800,
+      "boundary": {
+        "mode": "reservoir",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.3,
+        "reservoirLevelIgld85": 176.3,
+        "boundaryIn": 194983.97421260524,
+        "boundaryOut": 0
+      },
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2941307.655853234,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 194983.97421260524,
+        "boundaryOut": 0,
+        "residual": 4.190951585769653e-9
+      },
+      "diagnostics": {
+        "elapsed": 1800,
+        "steps": 1800,
+        "calls": 1800,
+        "volume": 2941307.6558532347,
+        "initialVolume": 2746323.681640625,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 194983.97421260524,
+        "boundaryOut": 0,
+        "residual": 4.6566128730773926e-9,
+        "minDepth": 0,
+        "maxDepth": 5.932546773348153,
+        "peakSpeed": 0.09311063500369118,
+        "wetCells": 1719,
+        "wetFraction": 0.5937823834196891,
+        "wetArea": 687600,
+        "activeCells": 2895,
+        "reservoirCells": 100,
+        "reservoirLevel": 0.3,
+        "kineticEnergy": 302.29340284718825,
+        "potentialEnergy": -58224720.61888465,
+        "totalEnergy": -58224418.3254818,
+        "maxWaveSpeed": 7.64828688738072,
+        "lastDt": 1,
+        "lastCfl": 0.3824089960974969,
+        "maxCflObserved": 0.3824089960974969,
+        "cflLimit": 0.45,
+        "roundoffClipped": 0,
+        "clampedCalls": 0,
+        "maxSubstepsHit": 0,
+        "unstable": false,
+        "stopReason": "",
+        "instability": "",
+        "gridCells": 3000
+      },
+      "flags": [
+        {
+          "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+          "severity": "info",
+          "message": "50 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+        },
+        {
+          "code": "CLOSED_LAND_WALLS",
+          "severity": "info",
+          "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+        }
+      ],
+      "counts": {
+        "activeCells": 2895,
+        "reservoirCells": 100,
+        "noDataCells": 5,
+        "wetCells": 1719,
+        "validCells": 2995
+      },
+      "source": {
+        "manifestFormat": "hiveterra-tileset-v1",
+        "manifestId": "lake-michigan-illinois-beach-corridor",
+        "tileId": "il-beach-0-0",
+        "tileName": "Illinois Beach — Lake Michigan",
+        "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+        "fileBytes": 63044,
+        "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+        "checksumsVerified": true
+      },
+      "vertical": {
+        "surveyVerticalDatum": "EPSG:5609",
+        "localReferenceIgld85": 176,
+        "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m"
+      },
+      "nominalSurfaceRel": 0.2845743063703615
+    },
+    "counts": {
+      "activeCells": 2895,
+      "reservoirCells": 100,
+      "noDataCells": 5,
+      "wetCells": 1719,
+      "validCells": 2995
+    },
+    "readout": "Living water snapshot · prescribed reservoir 176.300 m IGLD85 · target 176.30 m IGLD85 · solver 1800.0 s · rendered snapshot 1800.0 s · playback 300× · cadence 100 ms · fixed 1 s solver quanta · snapshots 2 · wet 1719 active cells · boundary in 194984.0 / out 0.0 m³ · residual 4.2e-9 m³ · flags: UNDER_RESOLVED_WET_DRY_FRONT, CLOSED_LAND_WALLS. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.",
+    "status": "WebGL2 · Balanced · Living water snapshot · reduced motion",
+    "canvas": {
+      "meanL": 161.32,
+      "stdL": 44.2,
+      "nonZeroRatio": 1
+    },
+    "changedPixels": {
+      "changedPixels": 126,
+      "ratio": 0.024
+    },
+    "depthCanvas": {
+      "meanL": 167.4,
+      "stdL": 34.49,
+      "nonZeroRatio": 1
+    },
+    "nodataCanvas": {
+      "meanL": 137.88,
+      "stdL": 57.45,
+      "nonZeroRatio": 1
+    }
+  },
+  "livePlayback": {
+    "wallMs": 760.2000002861023,
+    "solverElapsed": 409,
+    "snapshotElapsed": 329,
+    "snapshotCount": 5,
+    "running": false,
+    "cadenceMs": 200,
+    "playback": 600,
+    "digest": 2960229343,
+    "canvasChanged": {
+      "changedPixels": 78,
+      "ratio": 0.015
+    }
+  },
+  "invarianceAcrossQualityCadencePlayback": [
+    {
+      "label": "pocket",
+      "ok": true,
+      "quality": "pocket",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    },
+    {
+      "label": "balanced",
+      "ok": true,
+      "quality": "balanced",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    },
+    {
+      "label": "ultra",
+      "ok": true,
+      "quality": "ultra",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    },
+    {
+      "label": "cinematic",
+      "ok": true,
+      "quality": "cinematic",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    },
+    {
+      "label": "cadence500_playback60",
+      "ok": true,
+      "quality": "balanced",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    },
+    {
+      "label": "cadence200_playback1200",
+      "ok": true,
+      "quality": "balanced",
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2838151.603668654,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 91827.92202802977,
+        "boundaryOut": 0,
+        "residual": -9.313225746154785e-10
+      },
+      "digest": 3568523235,
+      "elapsed": 900,
+      "wet": 1713
+    }
+  ],
+  "scenarios": {
+    "fall": {
+      "wet": 1698,
+      "out": 192768.8044811982,
+      "residual": 5.122274160385132e-9,
+      "mode": "reservoir"
+    },
+    "closed": {
+      "wet": 1704,
+      "in": 0,
+      "out": 0,
+      "residual": 0,
+      "mode": "closed"
+    },
+    "stableSwitch": {
+      "ok": true,
+      "mode": "stable"
+    },
+    "stableMode": "stable",
+    "stableActive": false,
+    "stableControlsEnabled": true,
+    "livingSwitch": {
+      "ok": true,
+      "mode": "living"
+    },
+    "afterMode": "living",
+    "afterActive": true,
+    "beforeElapsed": 300,
+    "afterElapsed": 300,
+    "beforeDigest": 4082104076,
+    "afterDigest": 4082104076,
+    "beforeLedger": {
+      "initialVolume": 2746323.681640625,
+      "currentVolume": 2769700.38947275,
+      "sourceAdded": 0,
+      "sourceRemoved": 0,
+      "boundaryIn": 23376.70783212296,
+      "boundaryOut": 0,
+      "residual": 1.862645149230957e-9
+    },
+    "afterLedger": {
+      "initialVolume": 2746323.681640625,
+      "currentVolume": 2769700.38947275,
+      "sourceAdded": 0,
+      "sourceRemoved": 0,
+      "boundaryIn": 23376.70783212296,
+      "boundaryOut": 0,
+      "residual": 1.862645149230957e-9
+    },
+    "invalidTarget": {
+      "ok": false,
+      "error": "Living target must be within [175.5, 176.5] m IGLD85"
+    }
+  },
+  "mobile": {
+    "initial": {
+      "quality": "pocket",
+      "wet": 1704,
+      "overflow": 0,
+      "active": true,
+      "reduced": true,
+      "backend": "webgl2"
+    },
+    "active": {
+      "ok": true,
+      "wet": 1719,
+      "elapsed": 1800,
+      "arrows": true,
+      "geom": 10914,
+      "residual": 4.190951585769653e-9,
+      "readout": "Living water snapshot · prescribed reservoir 176.300 m IGLD85 · target 176.30 m IGLD85 · solver 1800.0 s · rendered snapshot 1800.0 s · playback 60× · cadence 100 ms · fixed 1 s solver quanta · snapshots 2 · wet 1719 active cells · boundary in 194984.0 / out 0.0 m³ · residual 4.2e-9 m³ · flags: UNDER_RESOLVED_WET_DRY_FRONT, CLOSED_LAND_WALLS. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.",
+      "overflow": 0
+    },
+    "canvasChanged": {
+      "changedPixels": 115,
+      "ratio": 0.022
+    }
+  },
+  "fallback2d": {
+    "backend": "canvas2d-fallback",
+    "ok": true,
+    "before": 1704,
+    "wet": 1719,
+    "elapsed": 1800,
+    "arrows": true,
+    "residual": 4.190951585769653e-9,
+    "readout": "Living water snapshot · prescribed reservoir 176.300 m IGLD85 · target 176.30 m IGLD85 · solver 1800.0 s · rendered snapshot 1800.0 s · playback 300× · cadence 100 ms · fixed 1 s solver quanta · snapshots 2 · wet 1719 active cells · boundary in 194984.0 / out 0.0 m³ · residual 4.2e-9 m³ · flags: UNDER_RESOLVED_WET_DRY_FRONT, CLOSED_LAND_WALLS. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.",
+    "canvas": {
+      "meanL": 99.8,
+      "stdL": 32.95,
+      "nonZeroRatio": 1
+    }
+  },
+  "backendLossDuringLiving": {
+    "backend": "canvas2d-fallback",
+    "fallbackStateBackend": "canvas2d-fallback",
+    "active": true,
+    "mode": "living",
+    "ok": true,
+    "elapsed": 360,
+    "wet": 1706,
+    "residual": 3.259629011154175e-9,
+    "arrows": true,
+    "readout": "Living water snapshot · prescribed reservoir 176.060 m IGLD85 · target 176.30 m IGLD85 · solver 360.0 s · rendered snapshot 360.0 s · playback 300× · cadence 100 ms · fixed 1 s solver quanta · snapshots 3 · wet 1706 active cells · boundary in 30284.9 / out 0.0 m³ · residual 3.3e-9 m³ · flags: UNDER_RESOLVED_WET_DRY_FRONT, CLOSED_LAND_WALLS. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.",
+    "canvas": {
+      "meanL": 99.8,
+      "stdL": 32.86,
+      "nonZeroRatio": 1
+    }
+  },
+  "twoDvsThreeDAgreement": {
+    "initial": {
+      "digest": 3852270143,
+      "elapsed": 0,
+      "counts": {
+        "wet": 1704,
+        "noDataWet": 0,
+        "noDataNull": 5
+      },
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2746323.681640625,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 0,
+        "boundaryOut": 0,
+        "residual": 0
+      },
+      "boundary": {
+        "mode": "reservoir",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.3,
+        "reservoirLevelIgld85": 176,
+        "boundaryIn": 0,
+        "boundaryOut": 0
+      }
+    },
+    "sixty": {
+      "digest": 4066767158,
+      "elapsed": 60,
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2747390.4525770415,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 1066.7709364131128,
+        "boundaryOut": 0,
+        "residual": 3.259629011154175e-9
+      },
+      "diagnostics": {
+        "wetCells": 1704,
+        "residual": -2.3283064365386963e-9,
+        "steps": 60
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/living-shoreline-desktop-before.jpg",
+      "bytes": 137926
+    },
+    {
+      "file": "docs/living-shoreline-desktop-after.jpg",
+      "bytes": 145758
+    },
+    {
+      "file": "docs/living-shoreline-desktop-depth.jpg",
+      "bytes": 141477
+    },
+    {
+      "file": "docs/living-shoreline-desktop-controls.jpg",
+      "bytes": 67728,
+      "width": 1425,
+      "height": 1211
+    },
+    {
+      "file": "docs/living-shoreline-mobile-before.jpg",
+      "bytes": 119264
+    },
+    {
+      "file": "docs/living-shoreline-mobile-after.jpg",
+      "bytes": 125299
+    },
+    {
+      "file": "docs/living-shoreline-mobile-controls.jpg",
+      "bytes": 167220,
+      "width": 390,
+      "height": 2467
+    },
+    {
+      "file": "docs/living-shoreline-fallback-after.jpg",
+      "bytes": 143684
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "dialogs": [],
+  "passed": true
+}

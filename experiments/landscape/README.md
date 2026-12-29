@@ -73,6 +73,41 @@ shoreline fallback** that preserves all solver controls, drag-to-rotate
 viewing, and explicit `[85, 85, 85]` missing-coverage cells, while keeping
 the links to the regional flow map, Earth atlas, and Offshore lab intact.
 
+## Opt-in Living water mode (Mission 020)
+
+Open `HiveTerra/landscape/?living=1` or choose **Living water** in the new
+Living water control group. The default stable redistribution mode is
+unchanged. Living mode validates `hiveterra-hydro-snapshot-v1`
+(`src/living.mjs`) against the parsed 3D survey grid (dimensions, 20 m spacing,
+origin/bounds, IGLD85 176 m local mapping, file/subset checksums, coverage,
+masks, null no-data, reservoir separation, bed agreement, ledger/residual and
+diagnostics), then renders actual snapshot surface elevation, wet/dry footprint,
+prescribed reservoir separation, no-data cutaways and computed wet-cell current
+arrows through the existing Three.js scene, camera, atmosphere, terrain
+materials and quality presets. It adds a nearest snapshot wet-mask texture for
+terrain wetness, a preallocated current-arrow LineSegments layer, optional
+illustrative flow-aligned ripples/tracer streaks/foam only inside valid wet
+active cells, and snapshot-aware Canvas2D fallback rendering/arrows.
+
+The deterministic stepper advances in fixed 1 simulated-second quanta; playback
+changes how many whole quanta are requested per real frame and snapshot cadence
+(100/200/500 ms bounded) changes render sync frequency, never physics. At equal
+integrated model time the ledger/state is bit-identical across quality tiers,
+playback and cadence (Node + browser tests). Stale snapshot generations/elapsed
+updates are rejected; mode toggles preserve state (no hidden resets). Flow
+shader effects are illustrative (not resolved breaking waves/foam), arrows show
+actual depth-averaged computed model velocity, and the mode is a historical
+2012 survey-derived educational demonstration — not a forecast, flood-hazard,
+engineering or safety claim. No worker is used (bounded 3,000-cell grid; no
+measured worker benefit demonstrated); GPU acceleration remains separate.
+
+Living controls/scenarios/query parameters, evidence screenshots, benchmark
+metrics, 2D-vs-3D snapshot agreement and limitations are documented in
+[`docs/living-shoreline.md`](../../docs/living-shoreline.md). Screenshots:
+[`docs/living-shoreline-desktop-before.jpg`](../../docs/living-shoreline-desktop-before.jpg),
+[`docs/living-shoreline-desktop-after.jpg`](../../docs/living-shoreline-desktop-after.jpg),
+[`docs/living-shoreline-mobile-after.jpg`](../../docs/living-shoreline-mobile-after.jpg).
+
 ## Build, test and verification
 
 Three.js `0.188.0` is pinned and bundled locally with esbuild (zero runtime
@@ -85,6 +120,7 @@ npm test
 npm run build
 cd ../..
 node tests/landscape_browser_audit.mjs
+node tests/living_shoreline_browser_audit.mjs
 python3 -m http.server 8000
 ```
 

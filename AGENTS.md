@@ -20,12 +20,20 @@ node --test tests/*.test.cjs
   `osgeo`/`numpy` are unavailable.
 - `tests/test_globe_import.py` and the rest are stdlib-only and always run.
 - Optional real-browser smoke tests (require `playwright` + Chromium, or set
-  `CHROMIUM_BIN`):
+  `CHROMIUM_BIN`) and the bundled Three.js landscape suite:
 
 ```sh
 python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
+node tests/landscape_browser_audit.mjs
+node tests/living_shoreline_browser_audit.mjs
+(cd experiments/landscape && npm test)
 ```
+
+- The landscape bundle is built from `experiments/landscape/` with pinned
+  Three.js `0.188.0` and esbuild (`npm ci && npm run build`); keep the checked-in
+  `HiveTerra/landscape/landscape.bundle.js` updated when editing
+  `experiments/landscape/src/`.
 
 Run the apps with a local static server (never `file://`; the pages `fetch()`
 their JSON):
@@ -72,6 +80,14 @@ python3 scripts/import_coastal_tiles.py --remote --confirm-datum EPSG:5609 \
   error codes. Never edits solver or renderer state.
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled regional
   manifest provenance/coverage/checksum/seam view (links from index nav).
+- `experiments/landscape/src/living.mjs`, `HiveTerra/landscape/` — Mission 020
+  opt-in Living water mode: strictly validated `hiveterra-hydro-snapshot-v1`
+  adapter, stale snapshot gate, deterministic fixed 1 s quantum stepper, actual
+  snapshot surface/wet-mask/velocity rendering, computed arrows and illustrative
+  flow shader effects across WebGL2 and Canvas2D fallback. Physics/ledger must
+  remain identical across quality, playback and snapshot cadence; no hidden
+  resets, no production solver/data changes; historical survey educational
+  demonstration only. Flow effects are illustrative, not breaking-wave physics.
 - `HiveTerra/hydro-terrain.js`, `HiveTerra/measured-hydro-lab/` — Mission 019
   verified 20 m survey adapter (file/subset checksums, IGLD85 local reference
   mapping, active/no-data/reservoir semantics, connected initial water,
