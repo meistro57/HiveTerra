@@ -1,0 +1,253 @@
+{
+  "format": "hiveterra-region-v1",
+  "id": "lake-michigan-illinois-beach-tiles",
+  "name": "Lake Michigan - Illinois Beach 2012 NCMP tiled region",
+  "kind": "measured",
+  "units": "m",
+  "horizontalCRS": "EPSG:6345",
+  "horizontalCRSName": "NAD83(2011) / UTM zone 16N",
+  "verticalDatum": "EPSG:5609",
+  "verticalDatumName": "IGLD85 (metres)",
+  "waterbody": "Lake Michigan",
+  "baselineLevel": 176.0,
+  "baselineKind": "chart low-water datum (not observed water level)",
+  "baselineSource": "https://www.tidesandcurrents.noaa.gov/gldatums.html",
+  "origin": [
+    433400.0,
+    4698400.0
+  ],
+  "bounds": [
+    433400.0,
+    4694400.0,
+    434600.0,
+    4698400.0
+  ],
+  "cellSize": 20.0,
+  "cols": 60,
+  "rows": 200,
+  "tileSize": {
+    "cols": 60,
+    "rows": 50
+  },
+  "tileGrid": {
+    "cols": 1,
+    "rows": 4
+  },
+  "semantics": {
+    "cellType": {
+      "0": "no-data (blocked, elevation must be null)",
+      "1": "simulated terrain",
+      "2": "prescribed reservoir (valid bed below baseline)"
+    },
+    "noDataCode": 0,
+    "simulatedCode": 1,
+    "reservoirCode": 2,
+    "reservoirPolicy": "Explicit offshore strip x in [434560.0, 434600.0) m; every reservoir bed below 176 m IGLD85; no-data remains null and blocked.",
+    "noFabricatedValues": true
+  },
+  "levelsOfDetail": [
+    {
+      "id": "sim-20m",
+      "cellSize": 20.0,
+      "downsampleFactor": 1,
+      "role": "simulation",
+      "simulationUsable": true
+    },
+    {
+      "id": "render-40m",
+      "cellSize": 40.0,
+      "downsampleFactor": 2,
+      "role": "render-only",
+      "simulationUsable": false
+    },
+    {
+      "id": "render-80m",
+      "cellSize": 80.0,
+      "downsampleFactor": 4,
+      "role": "render-only",
+      "simulationUsable": false
+    }
+  ],
+  "provenance": {
+    "product": "2012 USACE NCMP Topobathy Lidar DEM: Lake Michigan (IL, IN, MI, WI), InPort 64447",
+    "attribution": "OCM Partners, accessed 2026-12-29; USACE / JALBTCX, NOAA Office for Coastal Management; InPort 64447",
+    "metadataURL": "https://www.fisheries.noaa.gov/inport/item/64447",
+    "indexURL": "https://coast.noaa.gov/htdata/raster5/elevation/USACE_Lake_Mich_DEM_2012_9265/",
+    "license": "U.S. Government work; NOAA/OCM access constraints None; cite InPort 64447 and source credit",
+    "surveyDates": "2012-09-02 to 2012-10-19 and 2013-11-05 to 2013-11-26 (product metadata)",
+    "nativeResolution": "1 m bare-earth GeoTIFF tiles, NAD83(2011) geographic, IGLD85 metres",
+    "sourceCRS": "EPSG:6318",
+    "sourceVerticalDatum": "EPSG:5609",
+    "targetHorizontalCRS": "EPSG:6345",
+    "targetVerticalDatum": "EPSG:5609",
+    "accessDate": "2026-12-29",
+    "transform": "scripts/import_coastal_tiles.py; horizontal EPSG:6318 -> EPSG:6345; average valid 1 m source pixel centres inside 20 m cells; no vertical datum shift; no interpolation or gap fill; source priority order preserved with overlap difference check; bounds [433400.0, 4694400.0, 434600.0, 4698400.0]",
+    "importer": "scripts/import_coastal_tiles.py",
+    "sourceTiles": [
+      {
+        "id": "il-01",
+        "file": "il/2012_NCMP_IL_Michigan_01_BareEarth_1mGrid.tif",
+        "url": "https://coast.noaa.gov/htdata/raster5/elevation/USACE_Lake_Mich_DEM_2012_9265/il/2012_NCMP_IL_Michigan_01_BareEarth_1mGrid.tif",
+        "horizontalCRS": "EPSG:6318",
+        "verticalDatum": "EPSG:5609",
+        "nativeResolution": "1 m nominal (EPSG:6318 geographic)",
+        "surveyDate": "2012 collection (catalog)",
+        "boundsGeo": [
+          -87.833220842333,
+          42.406564974802,
+          -87.78278887721301,
+          42.496089812242
+        ],
+        "bytesRead": 11177080,
+        "rangeRequests": 37
+      },
+      {
+        "id": "il-02",
+        "file": "il/2012_NCMP_IL_Michigan_02_BareEarth_1mGrid.tif",
+        "url": "https://coast.noaa.gov/htdata/raster5/elevation/USACE_Lake_Mich_DEM_2012_9265/il/2012_NCMP_IL_Michigan_02_BareEarth_1mGrid.tif",
+        "horizontalCRS": "EPSG:6318",
+        "verticalDatum": "EPSG:5609",
+        "nativeResolution": "1 m nominal (EPSG:6318 geographic)",
+        "surveyDate": "2012 collection (catalog)",
+        "boundsGeo": [
+          -87.869631929446,
+          42.309138768898,
+          -87.767427106486,
+          42.414493339858005
+        ],
+        "bytesRead": 7050546,
+        "rangeRequests": 29
+      }
+    ],
+    "sourceOverlapCheck": {
+      "pixelsCompared": 0,
+      "maxAbsDifferenceM": 0.0,
+      "meanAbsDifferenceM": 0.0,
+      "toleranceM": 1.0,
+      "status": "no overlapping valid source pixels in this region; source masks meet across the tile boundary with only valid contributors averaged"
+    }
+  },
+  "coverage": {
+    "status": "small verified regional extension",
+    "regionBounds": [
+      433400.0,
+      4694400.0,
+      434600.0,
+      4698400.0
+    ],
+    "sourceCoverage": "Two adjacent IL tiles (IL_01 and IL_02) of the pinned 2012 NCMP product cover this region across their adjacent valid masks; existing 20 m grid remains the known-good tile r0c0 fixture.",
+    "northwardBlocker": "No pins for a contiguous next northern coastal strip: this product's Wisconsin tiles start near 44.1176 N while IL_01 ends near 42.4961 N; the gap is documented rather than filled or fabricated.",
+    "reviewedAlternatives": [
+      {
+        "product": "2020 USACE NCMP Topobathy Lidar DEM: Lake Michigan (IL, IN, MI, WI), InPort 71376",
+        "horizontalCRS": "EPSG:6345",
+        "verticalDatum": "EPSG:5609",
+        "nativeResolution": "1 m",
+        "status": "reviewed, not mixed into this 2012 manifest"
+      },
+      {
+        "product": "USGS 3DEP 1 m and 1/3 arc-second DEMs",
+        "horizontalCRS": "NAD83 UTM / geographic",
+        "verticalDatum": "NAVD88 metres",
+        "status": "reviewed; different vertical datum and acquisition dates, not silently mixed"
+      },
+      {
+        "product": "NOAA NCEI Bathymetry of Lake Michigan (1996), DOI 10.7289/V5B85627",
+        "horizontalCRS": "NAD83 geographic",
+        "verticalDatum": "Lake Michigan Low Water Datum / mean sea level in Grid Extract",
+        "nativeResolution": "3 arc-second (~90 m)",
+        "status": "reviewed; coarser offshore bathymetry with different datum semantics, not equated with 20 m topobathy"
+      }
+    ]
+  },
+  "tiles": [
+    {
+      "id": "r0c0",
+      "row": 0,
+      "col": 0,
+      "bounds": [
+        433400.0,
+        4697400.0,
+        434600.0,
+        4698400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "file": "lake-michigan-illinois-beach.json",
+      "bytes": 63044,
+      "sha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+      "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "sourceTiles": [
+        "il-01"
+      ]
+    },
+    {
+      "id": "r1c0",
+      "row": 1,
+      "col": 0,
+      "bounds": [
+        433400.0,
+        4696400.0,
+        434600.0,
+        4697400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "file": "regions/lake-michigan-2012/r1c0.json",
+      "bytes": 34325,
+      "sha256": "7fd1f17f8839f49713a8fdea7046d3e08e8dc4579fd685f68e368a11236ce283",
+      "subsetSha256": "f2272dda34125b787878ed04b9948ad2638fd90e0f2d8c1e31d61af9df78a6f6",
+      "sourceTiles": [
+        "il-01"
+      ]
+    },
+    {
+      "id": "r2c0",
+      "row": 2,
+      "col": 0,
+      "bounds": [
+        433400.0,
+        4695400.0,
+        434600.0,
+        4696400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "file": "regions/lake-michigan-2012/r2c0.json",
+      "bytes": 34435,
+      "sha256": "e3b95ff34fe556f9bfafc17b2e728b16ecd9b76bc3aaec872a16b3c3d62c9d59",
+      "subsetSha256": "c6131ecd6b5cb4471b0975069116dbb7d524bb59097988f5fe9fb40a191fa267",
+      "sourceTiles": [
+        "il-01",
+        "il-02"
+      ]
+    },
+    {
+      "id": "r3c0",
+      "row": 3,
+      "col": 0,
+      "bounds": [
+        433400.0,
+        4694400.0,
+        434600.0,
+        4695400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "file": "regions/lake-michigan-2012/r3c0.json",
+      "bytes": 34418,
+      "sha256": "5634dbe8e58dca5e7c37dd14df0008896222a88a0482b2d0975ce9ee032f9687",
+      "subsetSha256": "b31f66f4ef7b818ce2f05b742aef81c96d34191bba5f081e0349c08a018db9d7",
+      "sourceTiles": [
+        "il-01",
+        "il-02"
+      ]
+    }
+  ],
+  "limits": "Illustrative regional terrain ingestion only; not a validated hydrodynamic or flood model, not for navigation or engineering decisions. Tiles are immutable; render LODs are derived descriptors and are not simulation input.",
+  "accessDate": "2026-12-29"
+}

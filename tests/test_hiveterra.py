@@ -75,6 +75,12 @@ class TerrainFormatTests(unittest.TestCase):
             self.assertIn(needle, solver)
         for needle in ("hiveterra-grid-v1", "targetLevel", "riseRate", "playback", "depth", "speed", "scenarioPreset", "scenarioNote", "ice-melt"):
             self.assertIn(needle, app)
+        tiles = (HIVETERRA / "terrain-tiles.js").read_text()
+        for needle in ("validateManifest", "compareOverlap", "checkSeams", "createLoader", "LOD_NOT_SIMULATION", "CHECKSUM_MISMATCH"):
+            self.assertIn(needle, tiles)
+        regions = (HIVETERRA / "regions.html").read_text()
+        for needle in ("productReadout", "checksumReadout", "seamReadout", "coverageDetails", "terrain-tiles.js"):
+            self.assertIn(needle, regions)
 
 
 if __name__ == "__main__":

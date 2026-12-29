@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <div class="regional-header"><h1>HiveTerra</h1><nav aria-label="HiveTerra views"><a class="globe-link" href="landscape/">Explore 3D shoreline</a> · <a class="globe-link" href="globe.html">Earth globe</a> · <a class="globe-link" href="ocean-lab/">Offshore lab</a></nav></div>
+  <div class="regional-header"><h1>HiveTerra</h1><nav aria-label="HiveTerra views"><a class="globe-link" href="landscape/">Explore 3D shoreline</a> · <a class="globe-link" href="globe.html">Earth globe</a> · <a class="globe-link" href="regions.html">Tiled region manifest</a> · <a class="globe-link" href="ocean-lab/">Offshore lab</a></nav></div>
   <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels and illustrative cinematic shading, not a validated flood forecast.</p>
   <p id="renderStatus" class="render-note" role="status">Renderer: initializing…</p>
 </header>
@@ -112,6 +112,8 @@
     </ol>
     <h2>Earth atlas</h2>
     <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. <a class="globe-link" href="globe.html">Open the GEBCO Earth globe</a>. This coarse navigation view links to the independent Lake Michigan grid, not a global flood simulation. Other regions do not yet have local grids.</p>
+    <h2>Tiled regional terrain manifest</h2>
+    <p>A four-tile regional manifest extends the known-good 20 m Illinois Beach fixture with datum-safe NOAA/USACE 2012 NCMP tiles and checksum/seam validation. <a href="regions.html">Open the tiled region manifest and coverage view</a>. The northward Wisconsin gap is documented, USGS 3DEP and NCEI bathymetry were reviewed but not silently mixed, and no-data cells remain null. See <code>docs/regional-tiles.md</code> for sources, bounds, LOD separation and reproduction.</p>
     <h2>Hypothetical scenario presets</h2>
     <p>The scenario presets set an illustrative target level relative to the local reference (the measured grid's 176 m IGLD85 chart low-water datum, not today's lake surface) and leave gradual rise/fall to the solver rise-rate control. The storm-surge option is a labelled hypothetical +0.5 m offset within observed Great Lakes short-period wind/seiche/meteotsunami fluctuations (NWS Chicago 2007; Bechle et al. 2015, 2016); the ice-melt option applies the IPCC AR6 WGI SSP5-8.5 2100 global mean sea-level median (0.77 m, likely range 0.63–1.01 m relative to 1995–2014), rounded to +0.8 m. <strong>Global sea-level rise is not automatically a Great Lakes lake-level projection</strong>; Great Lakes levels are driven by net basin supply, outflow and short-period weather effects, not a uniform sea-level offset. These presets are not forecasts, predictions or engineering evidence. Sources and limits are recorded in docs/water-rendering.md.</p>
     <h2>Cinematic water rendering (Mission 005)</h2>

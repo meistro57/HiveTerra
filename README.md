@@ -37,6 +37,19 @@ automatically equivalent to Great Lakes levels. Shading is not calibrated
 optics, a physical wave or current model, or a validated flood forecast. See
 [rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
 
+## Tiled regional terrain manifest
+
+Mission 007 adds a reproducible, datum-safe regional manifest and four-tile
+20 m extension around the existing Illinois Beach grid (60 × 200 cells,
+1.2 × 4.0 km) sourced from two pinned NOAA/USACE 2012 NCMP 1 m tiles. The
+existing 20 m grid remains the known-good `r0c0` fixture; three new tiles
+use only valid source contributors, keep no-data null, separate render LOD
+descriptors from the simulation grid, and carry SHA-256 checksums. The
+northward Wisconsin coverage gap is documented rather than filled; USGS 3DEP
+(NAVD88) and NCEI bathymetry (~90 m, lake low-water datum) were reviewed
+and not silently mixed. See [sources, manifest, loader/cache and limits](docs/regional-tiles.md)
+and open [the coverage view](HiveTerra/regions.html) through a local server.
+
 ## 3D Shoreline Observatory
 
 [Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Orbit the measured Illinois Beach terrain, approach the shore, reveal the lakebed and explore hypothetical boundary levels with the existing regional solver. Rendering-only relief exaggeration and procedural elevation tint are visibly labelled, and the numerical water ledger is preserved. This independent WebGL2 view requires a compatible GPU; the existing map and globe remain available. See [build and scientific limitations](experiments/landscape/README.md).
@@ -52,6 +65,10 @@ optics, a physical wave or current model, or a validated flood forecast. See
 - `scripts/import_gebco_globe.py` — reproducible bounded global sample import
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
+- `HiveTerra/terrain-tiles.js` — Mission 007 regional manifest validation, seam/overlap checks, bounded tile loader/cache and LOD guard
+- `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled manifest provenance/coverage view
+- `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled importer (explicit HTTP Range or local originals)
+- `HiveTerra/data/lake-michigan-region.json`, `data/regions/` — regional tile manifest, new measured tiles and checksums
 - `HiveTerra/water-render.js` — Mission 005 cinematic water shading, CPU/WebGL2/WebGPU backends and quality profiles
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
 - `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid
@@ -62,6 +79,7 @@ optics, a physical wave or current model, or a validated flood forecast. See
   (format `hiveterra-grid-v1`)
 - `tests/test_hiveterra.py` — stdlib-only Python checks of the grid format
   and the JS asset identifiers
+- `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
 
 ## Run the demo
 
@@ -151,6 +169,7 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 - [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): first NOAA/USACE historical shoreline subset and datum-safe v2/import pipeline. USGS and GEBCO remain separate sources for future validated transformations and globe work.
 - [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): pinned GEBCO-data globe, spherical WebGL/Canvas rendering, geographic picking and explicit Illinois Beach handoff.
 - [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): illustrative real-time water shading with WebGPU/WebGL2/CPU fallbacks, solver-flux-modulated ripples/foam, depth colour and labelled controls.
+- [Mission 007 — tiled coastal terrain ingestion (#16)](https://github.com/meistro57/HiveTerra/issues/16): new reproducible stdlib importer, regional manifest with four tiles, checksum/seam/overlap checks, bounded cancellable tile loader/cache, documented coverage blocker and displayed provenance/coverage. The existing 20 m grid remains the known-good fixture; render LODs stay separate from simulation input.
 
 Mission 005's renderer is visual-only: it does not add a momentum-solving
 hydrodynamic or wave model, lake-wide multi-source mosaic or live observed
