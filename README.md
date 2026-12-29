@@ -55,6 +55,23 @@ northward Wisconsin coverage gap is documented rather than filled; USGS 3DEP
 and not silently mixed. See [sources, manifest, loader/cache and limits](docs/regional-tiles.md)
 and open [the coverage view](HiveTerra/regions.html) through a local server.
 
+## Hydrodynamics laboratory (Mission 018)
+
+[Open the hydrodynamics laboratory](HiveTerra/hydro-lab/) for an isolated,
+CPU-first synthetic shallow-water research prototype: explicit mass and
+momentum, nonnegative depth, Audusse hydrostatic reconstruction with HLL
+finite-volume flux, closed-wall volume ledger, bounded CFL substeps, optional
+Manning friction, and deterministic synthetic tanks (flat still basin, smooth
+ripple, sloping basin, two basins with low sill and shallow beach). Canvas2D
+diagnostic views show actual evolving depth, surface elevation and computed
+velocity vectors; transport and playback are separate from the numerical CFL
+timestep. Lake-at-rest, small standing-wave analytical wave speed/symmetry and
+grid convergence, Ritter dry-bed dam-break wet/dry convergence, sill overflow
+and disconnected-dry-terrain tests are included. This is a synthetic
+educational prototype, not a flood/tsunami/impact-wave forecast or calibrated
+Lake Michigan prediction; the production solver, data and cockpit are
+untouched. See [method references, benchmark tables, screenshots and limits](docs/hydrodynamics-lab.md).
+
 ## 3D Shoreline Observatory (Mission 006 & 008)
 
 [Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Explore the measured Illinois Beach terrain with physically inspired day/night atmosphere and aerial-perspective haze, illustrative procedural coastal materials, depth/clarity-dependent water optics, restrained derivative-filtered ripples, near-shore foam, smooth orbit-to-coastal flyover, camera presets, fullscreen/PNG capture, and honest valid/no-data cutaway walls around the 5 omitted survey cells. Four quality tiers (**Pocket**, **Balanced**, **Ultra**, **Cinematic**) scale pixel budgets and optional planar reflection / HDR post-processing passes independently of the conservative water ledger, with an interactive **Canvas2D fallback** when WebGL2 is unavailable. Procedural terrain detail is illustrative (not measured land cover or photorealistic imagery at 20 m survey resolution). See [build, architecture and scientific limitations](experiments/landscape/README.md).
@@ -73,6 +90,8 @@ and open [the coverage view](HiveTerra/regions.html) through a local server.
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
 - `HiveTerra/terrain-tiles.js` — Mission 007 regional manifest validation, seam/overlap checks, bounded tile loader/cache and LOD guard
+- `HiveTerra/hydro-core.js` — Mission 018 experimental 2D shallow-water finite-volume core (hydrostatic reconstruction + HLL, wet/dry, CFL, diagnostics)
+- `HiveTerra/hydro-lab/` — standalone synthetic hydrodynamic tank diagnostic page (Canvas2D actual state, velocity vectors, transport and ledger)
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled manifest provenance/coverage view
 - `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled importer (explicit HTTP Range or local originals)
 - `HiveTerra/data/lake-michigan-region.json`, `data/regions/` — regional tile manifest, new measured tiles and checksums
@@ -89,6 +108,7 @@ and open [the coverage view](HiveTerra/regions.html) through a local server.
 - `tests/test_hiveterra.py` — stdlib-only Python checks of the grid format
   and the JS asset identifiers
 - `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py`, `tests/tiles.test.cjs`, `tests/test_import_coastal_north_tile.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
+- `tests/hydro-core.test.cjs`, `experiments/hydrodynamics-lab/benchmark.mjs`, `tests/hydro_lab_browser_audit.mjs` — hydrodynamic core/benchmark tests and optional software-headless browser audit
 
 ## Run the demo
 

@@ -72,6 +72,10 @@ python3 scripts/import_coastal_tiles.py --remote --confirm-datum EPSG:5609 \
   error codes. Never edits solver or renderer state.
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled regional
   manifest provenance/coverage/checksum/seam view (links from index nav).
+- `HiveTerra/hydro-core.js`, `HiveTerra/hydro-lab/` — Mission 018 isolated
+  experimental 2D shallow-water finite-volume core and standalone synthetic
+  tank diagnostic page (CPU-first, not integrated into production; synthetic
+  educational only, not a flood/tsunami/impact-wave forecast).
 - `HiveTerra/globe-core.js` — UMD `HiveTerraGlobe`: pure sphere math, picking,
   manifest validation, Int16 decoding, false-color texture, `REGION` constant.
 - `HiveTerra/globe-render.js` — UMD `HiveTerraGlobeRender`: WebGL shader
