@@ -15,7 +15,7 @@
 <main>
   <section id="controls" aria-label="Simulation controls">
     <label>Terrain preset
-      <select id="terrainPreset"><option value="lake">Illinois Beach — Lake Michigan</option><option value="synthetic">Synthetic saddle</option><option value="custom" disabled>Imported terrain</option></select>
+      <select id="terrainPreset"><option value="lake">Illinois Beach — Lake Michigan</option><option value="lake-north">Illinois Beach North (Zion Shore) — 20 m tile</option><option value="synthetic">Synthetic saddle</option><option value="custom" disabled>Imported terrain</option></select>
     </label>
     <label>Mode
       <select id="mode">
@@ -82,6 +82,7 @@
       </dl>
       <h2>Terrain provenance</h2>
       <p id="provenanceReadout"></p>
+      <p id="tileCoverageReadout"></p>
       <a id="sourceLink" hidden target="_blank" rel="noopener noreferrer">Official source metadata</a>
       <h2>Selected cell</h2>
       <p id="cellReadout">Click the grid.</p>
@@ -107,10 +108,13 @@
     <h2>Cinematic water rendering (Mission 005)</h2>
     <p>The regional map shades water in real time with depth-dependent colour, directional ripples, shoreline foam and analytic sky/sun reflections. The existing solver speed flux proxy modulates ripple amplitude and foam; it is not a measured current or wave field. Ripples animate at wall-clock speed independently of the simulation playback slider, while water level still rises only through the solver's target level and rise rate. Verified geometry and water volume are unchanged by rendering.</p>
     <p>Backends are chosen in order: WebGPU when available, WebGL2 next, and a capped CPU Canvas2D fallback. Auto quality lowers internal resolution and frame rate on mobile and low-power devices such as Raspberry Pi, clamps device pixel ratio to 2, and freezes ripple time for <code>prefers-reduced-motion</code>. Renderer and quality can be selected explicitly above. All shading is illustrative and not calibrated optics, a hydrodynamic velocity field, a flood forecast or navigation/safety evidence.</p>
+    <h2>Tiled coastal ingestion &amp; datum boundaries (Mission 007)</h2>
+    <p>The Illinois Beach corridor manifest (<code>data/coastal-tiles/manifest.json</code>) registers the known-good 20 m Illinois Beach South fixture alongside an adjacent verified 20 m Illinois Beach North (Zion Shore) tile from the same NOAA/USACE 2012 InPort 64447 product (<code>EPSG:6345</code> / <code>EPSG:5609</code> IGLD85). Coarse 40 m LOD 1 files are strictly for render preview; water redistribution always runs on LOD 0 (20 m) grids, no-data cells remain uninterpolated, and southern Wisconsin gaps are documented rather than mixing NAVD88 land DEMs with separate lake-depth datums. A larger visual domain alone is not proof of a validated hydrodynamic model.</p>
   </section>
 </main>
 <script src="solver.js"></script>
 <script src="terrain.js"></script>
+<script src="tiles.js"></script>
 <script src="water-render.js"></script>
 <script src="app.js"></script>
 </body>

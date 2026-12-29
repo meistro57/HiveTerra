@@ -54,8 +54,10 @@ or current model, or a validated flood forecast. See
 - `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
 - `HiveTerra/water-render.js` — Mission 005 cinematic water shading, CPU/WebGL2/WebGPU backends and quality profiles
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
-- `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid
-- `scripts/import_lake_michigan.py` — bounded, reproducible GDAL import
+- `HiveTerra/tiles.js` — Mission 007 datum-safe regional tile manifest validator, seam checker, LOD 0/LOD 1 separator and bounded LRU tile loader with cancellation
+- `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid (known-good South fixture)
+- `HiveTerra/data/coastal-tiles/` — Mission 007 verified two-tile Illinois Beach corridor manifest (`manifest.json`), adjacent North (Zion Shore) 20 m tile, and 40 m render-only LOD 1 previews
+- `scripts/import_lake_michigan.py`, `scripts/import_coastal_tiles.py` — bounded, reproducible GDAL and pure-stdlib tiled GeoTIFF importers
 - `HiveTerra/solver.js` — illustrative conservative four-neighbour exchange solver (`validate` + `createSimulation`), also
   loadable from Node for headless checks
 - `HiveTerra/data/synthetic-saddle.json` — synthetic demo terrain
