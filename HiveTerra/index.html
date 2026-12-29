@@ -9,7 +9,8 @@
 <body>
 <header>
   <div class="regional-header"><h1>HiveTerra</h1><nav aria-label="HiveTerra views"><a class="globe-link" href="globe.html">Explore Earth globe</a></nav></div>
-  <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels, not a validated flood forecast.</p>
+  <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels and illustrative cinematic shading, not a validated flood forecast.</p>
+  <p id="renderStatus" class="render-note" role="status">Renderer: initializing…</p>
 </header>
 <main>
   <section id="controls" aria-label="Simulation controls">
@@ -30,6 +31,22 @@
     </label>
     <label>Playback speed (simulated seconds per real second): <output id="playbackValue">60</output>
       <input id="playback" type="range" min="1" max="3600" step="1" value="60">
+    </label>
+    <label>Renderer
+      <select id="renderer">
+        <option value="auto" selected>Auto (WebGPU → WebGL2 → CPU)</option>
+        <option value="webgpu">WebGPU</option>
+        <option value="webgl2">WebGL2</option>
+        <option value="cpu">CPU canvas (low power)</option>
+      </select>
+    </label>
+    <label>Render quality
+      <select id="quality">
+        <option value="auto" selected>Auto (device-aware)</option>
+        <option value="high">High</option>
+        <option value="balanced">Balanced</option>
+        <option value="performance">Performance (mobile / Pi)</option>
+      </select>
     </label>
     <button id="toggle">Run</button>
     <button id="step">Step 1 s</button>
@@ -87,10 +104,14 @@
     </ol>
     <h2>Earth atlas</h2>
     <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. <a class="globe-link" href="globe.html">Open the GEBCO Earth globe</a>. This coarse navigation view links to the independent Lake Michigan grid, not a global flood simulation. Other regions do not yet have local grids.</p>
+    <h2>Cinematic water rendering (Mission 005)</h2>
+    <p>The regional map shades water in real time with depth-dependent colour, directional ripples, shoreline foam and analytic sky/sun reflections. The existing solver speed flux proxy modulates ripple amplitude and foam; it is not a measured current or wave field. Ripples animate at wall-clock speed independently of the simulation playback slider, while water level still rises only through the solver's target level and rise rate. Verified geometry and water volume are unchanged by rendering.</p>
+    <p>Backends are chosen in order: WebGPU when available, WebGL2 next, and a capped CPU Canvas2D fallback. Auto quality lowers internal resolution and frame rate on mobile and low-power devices such as Raspberry Pi, clamps device pixel ratio to 2, and freezes ripple time for <code>prefers-reduced-motion</code>. Renderer and quality can be selected explicitly above. All shading is illustrative and not calibrated optics, a hydrodynamic velocity field, a flood forecast or navigation/safety evidence.</p>
   </section>
 </main>
 <script src="solver.js"></script>
 <script src="terrain.js"></script>
+<script src="water-render.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ patch** near Illinois Beach on Lake Michigan, alongside the synthetic
 saddle for solver tests. The terrain is immutable. **It is not a validated
 flood forecast, a live water-level observation or engineering-grade model.**
 
-## Status: measured region and global navigation atlas
+## Status: measured region, global navigation atlas and cinematic water renderer
 
 The default 60 × 50 grid covers 1.2 km × 1 km at 20 m spacing, derived
 from the NOAA/USACE 2012 coastal DEM (InPort 64447). Of 3,000 cells, 2,995
@@ -26,6 +26,15 @@ The globe is not a global inundation model.
 The separate `HiveTerra/data/synthetic-saddle.json` fixture is explicitly
 synthetic; never confuse it with measured Earth data.
 
+Mission 005 adds an **illustrative cinematic water renderer** to the regional
+map: depth-dependent colour, directional ripples, shoreline foam, analytic
+sky/sun reflections and solver-flux-modulated shading. Backends are WebGPU,
+WebGL2 and a capped CPU Canvas2D fallback, selectable explicitly or chosen
+automatically. It renders the existing solver state without changing terrain,
+water volume or navigation. Shading is not calibrated optics, a physical wave
+or current model, or a validated flood forecast. See
+[rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
+
 ## Layout
 
 - `HiveTerra/index.html` — regional UI and controls
@@ -34,7 +43,8 @@ synthetic; never confuse it with measured Earth data.
 - `HiveTerra/data/globe/` — pinned GEBCO-derived 0.5° navigation data
 - `scripts/import_gebco_globe.py` — reproducible bounded global sample import
 - `HiveTerra/app.css` — styling
-- `HiveTerra/app.js` — rendering, controls, terrain import, run loop
+- `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
+- `HiveTerra/water-render.js` — Mission 005 cinematic water shading, CPU/WebGL2/WebGPU backends and quality profiles
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
 - `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid
 - `scripts/import_lake_michigan.py` — bounded, reproducible GDAL import
@@ -65,7 +75,9 @@ no-data count; the official metadata link is available without exposing local pa
 - **Mode** — lake fixed for measured regional grids; legacy synthetic grids support ocean or lake
 - **Target boundary level** (m), **rise rate** (m/h), **playback speed**
 - **Run / Step / Reset**
-- **View** — water depth or illustrative exchange-speed proxy
+- **View** — illustrative water depth or exchange-speed proxy
+- **Renderer** — Auto (WebGPU → WebGL2 → CPU), WebGPU, WebGL2, or CPU canvas
+- **Render quality** — Auto (device-aware), High, Balanced, Performance (mobile / Pi)
 - **Terrain import** — legacy v1 or the specialized provenance-bearing v2 JSON format
 
 ## Test
@@ -78,13 +90,16 @@ node --test tests/*.test.cjs
 # or set CHROMIUM_BIN to your existing executable.
 python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
+python3 tests/water_render_browser.py
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
 JS solver (including water accounting, barrier/overflow, bounds, source
-masks and simulation time) and a DOM-stub browser-glue integration check.
-The optional Playwright smoke uses a local server and real Chromium,
-including a mobile viewport, boot, controls and uploaded masked terrain.
+masks and simulation time), the water shader math/backends/fallback chains
+(including mock WebGL2/WebGPU compile failure and resource disposal) and a
+DOM-stub browser-glue integration check. The optional Playwright smokes use
+a local server and real Chromium, including a mobile viewport, boot, controls,
+uploaded masked terrain, rendered canvas variance and forced CPU fallback.
 
 ## Solver model and water accounting
 
@@ -126,11 +141,13 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 - [Mission 002 — solver/browser foundation (#4)](https://github.com/meistro57/HiveTerra/issues/4): conservative exchange, water ledger, correct browser boot, rise/playback independence.
 - [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): first NOAA/USACE historical shoreline subset and datum-safe v2/import pipeline. USGS and GEBCO remain separate sources for future validated transformations and globe work.
 - [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): pinned GEBCO-data globe, spherical WebGL/Canvas rendering, geographic picking and explicit Illinois Beach handoff.
-- [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): GPU-driven visually realistic water and carefully labelled scenario controls.
+- [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): illustrative real-time water shading with WebGPU/WebGL2/CPU fallbacks, solver-flux-modulated ripples/foam, depth colour and labelled controls.
 
-The cinematic GPU **water** renderer is not implemented here; neither is
-a lake-wide multi-source mosaic, live observed water level or wave model.
-[Future wave-tank research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate numerical-model investigation.
+Mission 005's renderer is visual-only: it does not add a momentum-solving
+hydrodynamic or wave model, lake-wide multi-source mosaic or live observed
+water level. Reflections, foam, ripples and palette choices are illustrative
+artistic approximations; hardware GPU performance on phones and Raspberry Pi
+still needs real-device verification. [Future wave-tank research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate numerical-model investigation.
 
 ## License
 
