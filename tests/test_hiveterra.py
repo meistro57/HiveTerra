@@ -8,6 +8,7 @@ deployed implementation.
 """
 
 import json
+import math
 import unittest
 from pathlib import Path
 
@@ -29,15 +30,17 @@ class TerrainFormatTests(unittest.TestCase):
         if not isinstance(elevation, list) or len(elevation) != cols * rows:
             raise ValueError("elevation must contain cols * rows entries.")
         cell_size = data.get("cellSize")
-        if not isinstance(cell_size, (int, float)) or cell_size <= 0:
+        if type(cell_size) not in (int, float) or not math.isfinite(cell_size) or cell_size <= 0:
             raise ValueError("cellSize must be positive.")
         mask = data.get("mask")
         if mask is not None and (not isinstance(mask, list) or len(mask) != cols * rows):
             raise ValueError("mask must contain cols * rows entries when provided.")
-        values = [float(v) for v in elevation]
-        if not all(v == v and abs(v) != float("inf") for v in values):
+        if not all(type(v) in (float, int) and math.isfinite(v) for v in elevation):
             raise ValueError("elevation values must be finite.")
+        values = list(elevation)
         inside = mask if mask is not None else [1] * (cols * rows)
+        if any(type(v) is not int or v not in (0, 1) for v in inside):
+            raise ValueError("mask entries must be 0 or 1.")
         if not any(v != 0 for v in inside):
             raise ValueError("Terrain has no cells inside the domain.")
         return cols, rows, cell_size, values, inside
