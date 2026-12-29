@@ -12,6 +12,14 @@
   var frameId = 0;
   var selected = null;
   var offscreen = document.createElement('canvas');
+  var WaterRender = window.HiveTerraWaterRender || null;
+  var activeRenderer = null;
+  var rendererToken = 0;
+  var renderProfile = { name: 'balanced', cpuMaxSide: 288, gpuMaxSide: 1024, maxFps: 45, cpuFps: 16, reduceMotion: false };
+  var renderTime = 0;
+  var lastPaint = 0;
+  var WIND_X = 0.8, WIND_Y = 0.6;
+  var handlingRendererFailure = false;
 
   function fmt(value, digits) {
     if (!Number.isFinite(value)) return 'n/a';
@@ -57,8 +65,8 @@
     $('targetLevel').max = terrain.baseline !== null ? String(Math.max(terrain.baseline + 20, Math.ceil(terrain.max))) : String(Math.max(20, Math.ceil(terrain.max)));
     setRange('targetLevel', target);
     $('dataNotice').textContent = terrain.kind === 'measured'
-      ? 'Declared historical survey-derived terrain. Hypothetical water levels; not a validated flood forecast or current conditions.'
-      : 'Synthetic or unverified imported grid. Not Earth evidence or a validated flood forecast.';
+      ? 'Declared historical survey-derived terrain. Hypothetical water levels and illustrative cinematic shading; not a validated flood forecast or current conditions.'
+      : 'Synthetic or unverified imported grid. Illustrative cinematic shading; not Earth evidence or a validated flood forecast.';
     $('provenanceReadout').textContent = terrain.provenance
       ? terrain.provenance.product + ' | ' + terrain.provenance.surveyDate + ' | ' + terrain.provenance.sourceResolution + ' source → ' + terrain.cellSize + ' m grid | ' +
         terrain.horizontalCRS + ' / ' + terrain.verticalDatum + ' | ' + terrain.missingCount + ' no-data cells | baseline ' + terrain.baseline + ' m IGLD85 (chart datum, not observation). ' + terrain.provenance.attribution
@@ -74,7 +82,8 @@
 
   function resizeCanvas() {
     var host = canvas.parentElement;
-    var width = Math.max(320, Math.floor(host.clientWidth - 1));
+    var dpr = Math.min(2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+    var width = Math.max(320, Math.floor((host.clientWidth - 1) * dpr));
     var ratio = grid ? grid.rows / grid.cols : canvas.height / canvas.width;
     canvas.width = width;
     canvas.height = Math.max(1, Math.round(width * ratio));
@@ -91,9 +100,16 @@
     if (!running || !sim) return;
     var realDt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000 || 0));
     lastFrame = now;
+    if (!renderProfile.reduceMotion) renderTime += realDt;
     simulate(Math.min(realDt * Number($('playback').value), 30));
-    draw();
-    refreshReadout();
+    var isCpu = !activeRenderer || activeRenderer.backend === 'cpu';
+    var targetFps = isCpu ? renderProfile.cpuFps : renderProfile.maxFps;
+    var interval = 1000 / Math.max(1, targetFps);
+    if (!lastPaint || now - lastPaint >= interval - 0.5) {
+      lastPaint = now;
+      draw();
+      refreshReadout();
+    }
     frameId = requestAnimationFrame(loop);
   }
 
@@ -119,7 +135,212 @@
     return [Math.round(255 * (0.3 + 0.7 * t)), Math.round(120 * (1 - t)), Math.round(60)];
   }
 
+  function setRenderStatus(text) {
+    var el = $('renderStatus');
+    if (el) el.textContent = text;
+  }
+
+  function envInfo() {
+    return {
+      navigator: typeof navigator !== 'undefined' ? navigator : null,
+      matchMedia: (typeof window !== 'undefined' && window.matchMedia)
+        ? function (query) { return window.matchMedia(query); } : null
+    };
+  }
+
+  function readSelect(id, fallback) {
+    var el = $(id);
+    return el && el.value ? el.value : fallback;
+  }
+
+  function updateQualityProfile() {
+    if (WaterRender) renderProfile = WaterRender.resolveQuality(readSelect('quality', 'auto'), envInfo());
+  }
+
+  function disposeRenderer(renderer) {
+    if (renderer && typeof renderer.dispose === 'function') {
+      try { renderer.dispose(); } catch (err) { /* ignore teardown errors */ }
+    }
+  }
+
+  function activateRenderer(renderer, note) {
+    if (activeRenderer && activeRenderer !== renderer) disposeRenderer(activeRenderer);
+    activeRenderer = renderer;
+    if (renderer) {
+      renderer.onLost = function () {
+        if (activeRenderer === renderer) handleRendererLoss(renderer);
+      };
+      setRenderStatus('Renderer: ' + renderer.name + (note ? ' (' + note + ')' : '') + ' · illustrative cinematic water');
+    } else {
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+    }
+    if (grid && sim) draw();
+  }
+
+  function handleRendererLoss(renderer) {
+    if (activeRenderer !== renderer) return;
+    rendererToken++;
+    activeRenderer = null;
+    disposeRenderer(renderer);
+    if (!WaterRender) {
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      if (grid && sim) drawClassic();
+      return;
+    }
+    try {
+      activateRenderer(WaterRender.createCpuRenderer(), 'fallback after ' + renderer.name + ' context loss');
+    } catch (err) {
+      activeRenderer = null;
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      if (grid && sim) drawClassic();
+    }
+  }
+
+  function handleRendererRuntimeFailure() {
+    var failed = activeRenderer;
+    activeRenderer = null;
+    if (failed) disposeRenderer(failed);
+    if (!WaterRender || handlingRendererFailure) {
+      handlingRendererFailure = false;
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      if (grid && sim) drawClassic();
+      return;
+    }
+    handlingRendererFailure = true;
+    try {
+      activateRenderer(WaterRender.createCpuRenderer(), 'CPU fallback after render error');
+    } catch (err) {
+      activeRenderer = null;
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      if (grid && sim) drawClassic();
+    } finally {
+      handlingRendererFailure = false;
+    }
+  }
+
+  function finishFallback(token, preference, note) {
+    if (token !== rendererToken) return;
+    var useWebGL2 = preference === 'auto' || preference === 'webgpu' || preference === 'webgl2';
+    if (useWebGL2 && WaterRender) {
+      var glCanvas = document.createElement('canvas');
+      var glRenderer = WaterRender.createWebGL2Renderer(glCanvas);
+      if (glRenderer) {
+        activateRenderer(glRenderer, note ? note + ' → WebGL2' : null);
+        return;
+      }
+    }
+    if (!WaterRender) {
+      activeRenderer = null;
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      return;
+    }
+    var label = note ? note + ' → CPU fallback'
+      : (preference === 'webgl2' ? 'WebGL2 unavailable → CPU fallback' : 'CPU fallback');
+    try {
+      activateRenderer(WaterRender.createCpuRenderer(), label);
+    } catch (err) {
+      activeRenderer = null;
+      setRenderStatus('Renderer: Canvas2D legacy fallback (' + err.message + ')');
+    }
+  }
+
+  function setupRenderer() {
+    var token = ++rendererToken;
+    var preference = readSelect('renderer', 'auto');
+    if (!WaterRender) {
+      activeRenderer = null;
+      setRenderStatus('Renderer: Canvas2D legacy fallback');
+      return;
+    }
+    if (preference === 'cpu') {
+      try {
+        activateRenderer(WaterRender.createCpuRenderer(), 'CPU canvas');
+      } catch (err) {
+        activeRenderer = null;
+        setRenderStatus('Renderer: Canvas2D legacy fallback');
+      }
+      return;
+    }
+    var useWebGPU = (preference === 'auto' || preference === 'webgpu') && WaterRender.canUseWebGPU(envInfo());
+    if (useWebGPU) {
+      if (!activeRenderer || activeRenderer.backend !== 'cpu') {
+        try {
+          activateRenderer(WaterRender.createCpuRenderer(), 'CPU while WebGPU initializes');
+        } catch (err) { /* wait for WebGPU */ }
+      } else {
+        setRenderStatus('Renderer: ' + activeRenderer.name + ' (WebGPU initializing) · illustrative cinematic water');
+      }
+      var gpuCanvas = document.createElement('canvas');
+      WaterRender.createWebGPURenderer(gpuCanvas, envInfo()).then(function (gpuRenderer) {
+        if (token !== rendererToken) {
+          if (gpuRenderer) disposeRenderer(gpuRenderer);
+          return;
+        }
+        if (gpuRenderer) activateRenderer(gpuRenderer, null);
+        else finishFallback(token, preference, 'WebGPU unavailable');
+      }, function () {
+        if (token === rendererToken) finishFallback(token, preference, 'WebGPU failed');
+      });
+      return;
+    }
+    finishFallback(token, preference, preference === 'webgpu' ? 'WebGPU unavailable' : null);
+  }
+
+  function renderSizeFor(kind, width, height) {
+    var maxSide = kind === 'cpu' ? renderProfile.cpuMaxSide : renderProfile.gpuMaxSide;
+    var longest = Math.max(width, height);
+    var scale = longest > maxSide ? maxSide / longest : 1;
+    return { w: Math.max(1, Math.round(width * scale)), h: Math.max(1, Math.round(height * scale)) };
+  }
+
+  function drawOverlays() {
+    drawContour();
+    if (selected !== null) {
+      var w = canvas.width;
+      var h = canvas.height;
+      var cw = w / grid.cols;
+      var ch = h / grid.rows;
+      var sx = (selected % grid.cols) * cw;
+      var sy = Math.floor(selected / grid.cols) * ch;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 1, sy + 1, cw - 2, ch - 2);
+    }
+  }
+
   function draw() {
+    if (!grid || !sim) return;
+    if (!WaterRender || !activeRenderer) {
+      drawClassic();
+      return;
+    }
+    var w = canvas.width;
+    var h = canvas.height;
+    var isCpu = activeRenderer.backend === 'cpu';
+    var dims = renderSizeFor(isCpu ? 'cpu' : 'gpu', w, h);
+    var frame = {
+      grid: grid,
+      sim: sim,
+      time: renderProfile.reduceMotion ? 0 : renderTime,
+      view: $('view').value,
+      windX: WIND_X,
+      windY: WIND_Y,
+      seaLevel: sim.sea.level,
+      speedScale: maxSpeed()
+    };
+    try {
+      activeRenderer.resize(dims.w, dims.h);
+      activeRenderer.draw(frame);
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(activeRenderer.canvas, 0, 0, w, h);
+      drawOverlays();
+    } catch (err) {
+      handleRendererRuntimeFailure();
+    }
+  }
+
+  function drawClassic() {
     if (!grid || !sim) return;
     var w = canvas.width;
     var h = canvas.height;
@@ -157,16 +378,7 @@
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(offscreen, 0, 0, w, h);
-    drawContour();
-    if (selected !== null) {
-      var cw = w / grid.cols;
-      var ch = h / grid.rows;
-      var sx = (selected % grid.cols) * cw;
-      var sy = Math.floor(selected / grid.cols) * ch;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sx + 1, sy + 1, cw - 2, ch - 2);
-    }
+    drawOverlays();
   }
 
   function drawContour() {
@@ -231,7 +443,7 @@
       : 'linear-gradient(90deg, #34302c, #7fa07d, #c6c3a2)';
     box.innerHTML = '<div class="ramp" style="background:' + gradient + '"></div>' +
       '<div class="legend-row"><span>' + low + '</span><span>' + high + '</span></div>' +
-      '<p class="legend-note">' + (mode === 'speed' ? 'Illustrative exchange-speed proxy (m/s)' : 'Elevation or water depth (m)') + '</p><p class="legend-note">Grey = no data (blocked); dark blue = prescribed reservoir.</p>';
+      '<p class="legend-note">' + (mode === 'speed' ? 'Illustrative exchange-speed proxy (m/s); solver flux, not measured velocity' : 'Illustrative water shading and elevation (m); not calibrated optics') + '</p><p class="legend-note">Grey = no data (blocked); dark blue = prescribed reservoir. Cinematic shading is illustrative, not a forecast.</p>';
   }
 
   function setRunning(value) {
@@ -241,6 +453,7 @@
     $('toggle').textContent = running ? 'Pause' : 'Run';
     if (running) {
       lastFrame = performance.now();
+      lastPaint = 0;
       frameId = requestAnimationFrame(loop);
     }
   }
@@ -256,6 +469,14 @@
       $('playbackValue').textContent = String(Number(this.value).toFixed(0));
     });
     $('view').addEventListener('change', function () { draw(); refreshLegend(); });
+    $('renderer').addEventListener('change', function () {
+      setupRenderer();
+      if (grid && sim) draw();
+    });
+    $('quality').addEventListener('change', function () {
+      updateQualityProfile();
+      if (grid && sim) draw();
+    });
     $('mode').addEventListener('change', function () {
       if (!sim) return;
       setRunning(false);
@@ -307,6 +528,14 @@
       draw(); refreshReadout();
     });
     window.addEventListener('resize', function () { resizeCanvas(); draw(); });
+    window.addEventListener('pagehide', function () {
+      rendererToken++;
+      if (activeRenderer) disposeRenderer(activeRenderer);
+      activeRenderer = null;
+    });
+    window.addEventListener('pageshow', function () {
+      if (!activeRenderer) setupRenderer();
+    });
   }
 
   var loadSequence = 0;
@@ -332,6 +561,8 @@
     });
   }
   function boot() {
+    updateQualityProfile();
+    setupRenderer();
     bind();
     loadPreset('lake');
   }

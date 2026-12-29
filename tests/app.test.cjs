@@ -43,7 +43,7 @@ test('browser glue boots and renders the actual validated arrays; supports contr
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const name of ['solver.js','terrain.js','app.js']) {
+  for (const name of ['solver.js','terrain.js','water-render.js','app.js']) {
     vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),sandbox,{filename:name});
   }
   await new Promise(resolve => setImmediate(resolve));
@@ -52,6 +52,7 @@ test('browser glue boots and renders the actual validated arrays; supports contr
   assert.equal(get('mode').disabled,true);
   assert.equal(get('targetLevel').value,'176');
   assert.match(get('provenanceReadout').textContent,/IGLD85/);
+  assert.match(get('renderStatus').textContent,/CPU Canvas2D|Canvas2D fallback/);
   assert.equal(get('targetLevel').min,'166');
   get('targetLevel').value='180';
   get('reset').dispatch('click');
@@ -62,6 +63,15 @@ test('browser glue boots and renders the actual validated arrays; supports contr
   assert.equal(get('mode').disabled,false);
   assert.ok(draws>0);
   assert.notEqual(get('volumeReadout').textContent,'0 m3');
+  get('renderer').value = 'cpu'; get('renderer').dispatch('change');
+  assert.match(get('renderStatus').textContent,/CPU Canvas2D/);
+  get('renderer').value = 'webgl2'; get('renderer').dispatch('change');
+  assert.match(get('renderStatus').textContent,/CPU fallback/);
+  get('renderer').value = 'webgpu'; get('renderer').dispatch('change');
+  assert.match(get('renderStatus').textContent,/CPU fallback/);
+  get('quality').value = 'performance';
+  get('quality').dispatch('change');
+  assert.ok(draws > 0);
   get('step').dispatch('click');
   assert.equal(get('elapsed').textContent,'1 s');
   get('reset').dispatch('click');
