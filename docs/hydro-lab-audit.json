@@ -1,0 +1,203 @@
+{
+  "format": "hiveterra-hydro-lab-audit-v1",
+  "date": "2026-12-29T20:31:09.752Z",
+  "verificationClass": "software-headless (Google Chrome + ANGLE Vulkan SwiftShader; Canvas2D diagnostic renderer)",
+  "hardwareVerification": "not run; CPU numerical solver and Canvas2D view only, no hardware GPU FPS or real-world validation claim",
+  "defaultState": {
+    "ready": true,
+    "running": false,
+    "tank": "sill-overflow",
+    "view": "depth",
+    "resolution": {
+      "longSide": 64,
+      "nx": 64,
+      "ny": 32,
+      "dx": 0.03125,
+      "dy": 0.03125
+    },
+    "playback": 1,
+    "manning": 0,
+    "cells": 2048,
+    "diagnostics": {
+      "elapsed": 0,
+      "steps": 0,
+      "calls": 0,
+      "volume": 0.2231250000000019,
+      "initialVolume": 0.2231250000000019,
+      "sourceAdded": 0,
+      "sourceRemoved": 0,
+      "boundaryOut": 0,
+      "residual": 0,
+      "minDepth": 0,
+      "maxDepth": 0.34,
+      "peakSpeed": 0,
+      "wetCells": 672,
+      "wetFraction": 0.328125,
+      "wetArea": 0.65625,
+      "kineticEnergy": 0,
+      "potentialEnergy": 0.37210556250000226,
+      "totalEnergy": 0.37210556250000226,
+      "maxWaveSpeed": 1.826307750626931,
+      "lastDt": 0,
+      "lastCfl": 0,
+      "maxCflObserved": 0,
+      "cflLimit": 0.45,
+      "roundoffClipped": 0,
+      "unstable": false,
+      "stopReason": "",
+      "instability": "",
+      "gridCells": 2048
+    },
+    "lastError": "",
+    "drawCount": 1,
+    "backend": "CPU Canvas2D diagnostic",
+    "syntheticOnly": true
+  },
+  "readouts": {
+    "elapsed": "0.000 s simulated",
+    "dt": "0.00000 s (last) · CFL 0.000 / limit 0.45 · max 0.000",
+    "volume": "0.2231 m³ (initial 0.2231 m³)",
+    "ledger": "boundaryOut 0.000 m³ · source added 0.000 / removed 0.000 · closed-wall residual 0.00e+0 m³",
+    "minDepth": "0.000e+0 m",
+    "peak": "0.0000 m/s",
+    "wet": "672 cells · 32.8% · 0.6563 m²",
+    "energy": "KE 0.000000 · PE 0.372106 · total 0.372106 (unit-density model energy; numerical/friction dissipation expected; not a forecast metric)",
+    "vector": "Vectors show actual computed velocity (u, v) = (hu/h, hv/h) on wet cells only, scaled to current peak speed 0.0000 m/s. View: depth."
+  },
+  "overflowRun": {
+    "elapsed": 3,
+    "volume": 0.2231249999999994,
+    "residual": -2.4980018054066022e-15,
+    "minDepth": 0.007897538401862981,
+    "peakSpeed": 0.7596767993387568,
+    "wetCells": 2048,
+    "lastDt": 0.006009932174318727,
+    "lastCfl": 0.2958189030878725
+  },
+  "canvas": {
+    "before": {
+      "meanL": 51.74,
+      "stdL": 33.52,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 8
+    },
+    "changedAfter3s": {
+      "changedPixels": 8192,
+      "ratio": 1
+    }
+  },
+  "tanks": {
+    "flat-still": {
+      "elapsed": 0.8000000000000004,
+      "volume": 1.0000000000000244,
+      "residual": 2.4424906541753444e-14,
+      "minDepth": 1,
+      "peakSpeed": 9.978603974418323e-16,
+      "wetCells": 2304,
+      "lastDt": 0.0008136932685977784,
+      "lastCfl": 0.12233098264893248,
+      "canvas": {
+        "meanL": 25.07,
+        "stdL": 0,
+        "nonZeroRatio": 1,
+        "distinctBuckets": 1
+      }
+    },
+    "smooth-ripple": {
+      "elapsed": 0.8,
+      "volume": 1.0019006433776843,
+      "residual": 2.886579864025407e-15,
+      "minDepth": 0.9970422056625151,
+      "peakSpeed": 0.0016014989251942318,
+      "wetCells": 2304,
+      "lastDt": 0.002189644134403179,
+      "lastCfl": 0.3299459710512728,
+      "canvas": {
+        "meanL": 38.88,
+        "stdL": 28.55,
+        "nonZeroRatio": 1,
+        "distinctBuckets": 30
+      }
+    },
+    "slope": {
+      "elapsed": 0.8000000000000002,
+      "volume": 0.1574999999999997,
+      "residual": -5.828670879282072e-16,
+      "minDepth": 0.10693283197149037,
+      "peakSpeed": 0.6880552437757516,
+      "wetCells": 2304,
+      "lastDt": 0.000503616053519073,
+      "lastCfl": 0.05046961361656861,
+      "canvas": {
+        "meanL": 138.83,
+        "stdL": 10.83,
+        "nonZeroRatio": 1,
+        "distinctBuckets": 18
+      }
+    },
+    "shallow-beach": {
+      "elapsed": 0.8000000000000002,
+      "volume": 0.0657660590277778,
+      "residual": 0,
+      "minDepth": 0,
+      "peakSpeed": 0.8715630906776225,
+      "wetCells": 1824,
+      "lastDt": 0.004053897340247124,
+      "lastCfl": 0.31444143820101655,
+      "canvas": {
+        "meanL": 153.89,
+        "stdL": 35.19,
+        "nonZeroRatio": 1,
+        "distinctBuckets": 30
+      }
+    },
+    "sill-overflow": {
+      "elapsed": 0.8000000000000002,
+      "volume": 0.22666666666666704,
+      "residual": -1.304512053934559e-15,
+      "minDepth": 0.03288946545134021,
+      "peakSpeed": 2.197573450765335,
+      "wetCells": 1152,
+      "lastDt": 0.0019844783688072873,
+      "lastCfl": 0.13176562658538632,
+      "canvas": {
+        "meanL": 149.09,
+        "stdL": 34.47,
+        "nonZeroRatio": 1,
+        "distinctBuckets": 47
+      }
+    }
+  },
+  "viewsDoNotChangePhysics": true,
+  "transport": {
+    "elapsedAfterStep": 0.049999999999999996,
+    "pausedAfterStep": false,
+    "elapsedAfterReset": 0,
+    "runningAfterStart": true,
+    "labelStarted": "Pause",
+    "runningAfterPause": false,
+    "labelPaused": "Start"
+  },
+  "boundedResolution": {
+    "badTank": false,
+    "badRes": false,
+    "cells": 16384,
+    "nx": 128,
+    "ny": 128,
+    "maxCells": 32768
+  },
+  "screenshots": [
+    {
+      "file": "docs/hydro-sill-overflow-preview.jpg",
+      "bytes": 153561
+    },
+    {
+      "file": "docs/hydro-shallow-beach-preview.jpg",
+      "bytes": 166164
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "dialogs": [],
+  "passed": true
+}

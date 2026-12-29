@@ -1,0 +1,141 @@
+{
+  "format": "hiveterra-hydro-benchmark-v1",
+  "method": "2D shallow-water finite-volume, Audusse hydrostatic reconstruction + HLL flux, explicit forward-Euler finite-volume update, CFL-bounded substeps, closed walls, Manning friction optional",
+  "units": "lengths m, velocities m/s, time s, g=9.81 m/s^2",
+  "syntheticOnly": true,
+  "lakeAtRest": {
+    "nx": 40,
+    "ny": 20,
+    "elapsed": 2,
+    "residual": 9.992007221626409e-16,
+    "maxMomentum": 6.245004513516506e-16,
+    "maxSurfaceError": 2.220446049250313e-16,
+    "minDepth": 0.32974806569530146
+  },
+  "standingSmallWave": {
+    "amplitudeMeters": 0.001,
+    "restingDepthMeters": 1,
+    "waveSpeedAndSymmetry": {
+      "points": 3,
+      "analyticPeriod": 0.3192754284070504,
+      "measuredPeriod": 0.319411907340944,
+      "periodRelativeError": 0.00042746457055746045,
+      "analyticWaveSpeed": 3.132091952673165,
+      "measuredWaveSpeed": 3.130753666401636,
+      "waveSpeedRelativeError": 0.0004272819226737627,
+      "unperturbedProbeSanity": true
+    },
+    "convergence": [
+      {
+        "nx": 32,
+        "ny": 4,
+        "dx": 0.03125,
+        "l2": 0.00009946401355726365,
+        "mirrorError": 0,
+        "period": 0.3192754284070504,
+        "elapsed": 0.1596377142035252,
+        "residual": 4.440892098500626e-16
+      },
+      {
+        "nx": 64,
+        "ny": 4,
+        "dx": 0.015625,
+        "l2": 0.00005449921684520252,
+        "mirrorError": 0,
+        "period": 0.3192754284070504,
+        "elapsed": 0.1596377142035252,
+        "residual": -2.220446049250313e-16
+      },
+      {
+        "nx": 128,
+        "ny": 4,
+        "dx": 0.0078125,
+        "l2": 0.000028600846117596205,
+        "mirrorError": 0,
+        "period": 0.3192754284070504,
+        "elapsed": 0.1596377142035252,
+        "residual": -8.881784197001252e-16
+      }
+    ],
+    "observedOrders": [
+      0.8679391492506635,
+      0.9301776706539817
+    ]
+  },
+  "ritterDryBedDamBreak": {
+    "initialDepthMeters": 0.5,
+    "timeSeconds": 0.15,
+    "cases": [
+      {
+        "nx": 60,
+        "ny": 2,
+        "dx": 0.03333333333333333,
+        "tEnd": 0.15,
+        "normalizedL1": 0.026542488143533587,
+        "front": 1.6833333333333333,
+        "frontExact": 1.664417037710503,
+        "frontErrorMeters": 0.01891629562283037,
+        "analyticVolume": 0.5,
+        "simulatedVolume": 0.5000000000000002,
+        "volumeResidual": 2.220446049250313e-16,
+        "minDepth": 0,
+        "peakSpeed": 2.6771554376613076,
+        "maxCflObserved": 0.45000000000000007,
+        "roundoffClipped": 0
+      },
+      {
+        "nx": 120,
+        "ny": 2,
+        "dx": 0.016666666666666666,
+        "tEnd": 0.15,
+        "normalizedL1": 0.017743889992822934,
+        "front": 1.625,
+        "frontExact": 1.664417037710503,
+        "frontErrorMeters": -0.03941703771050298,
+        "analyticVolume": 0.5,
+        "simulatedVolume": 0.49999999999999994,
+        "volumeResidual": -5.551115123125783e-17,
+        "minDepth": 0,
+        "peakSpeed": 2.9936611741157084,
+        "maxCflObserved": 0.45000000000000007,
+        "roundoffClipped": 0
+      },
+      {
+        "nx": 240,
+        "ny": 2,
+        "dx": 0.008333333333333333,
+        "tEnd": 0.15,
+        "normalizedL1": 0.011362088740272383,
+        "front": 1.6041666666666667,
+        "frontExact": 1.664417037710503,
+        "frontErrorMeters": -0.06025037104383624,
+        "analyticVolume": 0.5,
+        "simulatedVolume": 0.4999999999999999,
+        "volumeResidual": -1.1102230246251565e-16,
+        "minDepth": 0,
+        "peakSpeed": 3.2787311003868824,
+        "maxCflObserved": 0.45000000000000007,
+        "roundoffClipped": 0
+      }
+    ]
+  },
+  "sillOverflow": {
+    "nx": 80,
+    "ny": 12,
+    "wetCellsBefore": 312,
+    "wetCellsAfter": 960,
+    "rightBasinWetCellsAfter": 360,
+    "volumeBefore": 0.22100000000000106,
+    "volumeAfter": 0.22099999999999972,
+    "residual": -1.7763568394002505e-15,
+    "minDepth": 0.020258908843707037,
+    "peakSpeed": 0.37891848765836095
+  },
+  "shallowBeach": {
+    "wetCellsBefore": 360,
+    "wetCellsAfter": 1320,
+    "volumeResidual": -2.220446049250313e-16,
+    "minDepth": 0,
+    "peakSpeed": 1.2225932611169272
+  }
+}

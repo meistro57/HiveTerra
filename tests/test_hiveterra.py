@@ -81,6 +81,17 @@ class TerrainFormatTests(unittest.TestCase):
         regions = (HIVETERRA / "regions.html").read_text()
         for needle in ("productReadout", "checksumReadout", "seamReadout", "coverageDetails", "terrain-tiles.js"):
             self.assertIn(needle, regions)
+        hydro_core = (HIVETERRA / "hydro-core.js").read_text()
+        for needle in ("HiveTerraHydro", "hllFlux", "cfl", "createTank", "wetTolerance", "roundoffClipped", "instability", "sill-overflow", "shallow-beach"):
+            self.assertIn(needle, hydro_core)
+        hydro_lab = (HIVETERRA / "hydro-lab" / "index.html").read_text()
+        for needle in ("tankCanvas", "tank", "resolution", "elapsedReadout", "volumeReadout", "hydro-core.js", "hydro-lab.js"):
+            self.assertIn(needle, hydro_lab)
+        hydro_js = (HIVETERRA / "hydro-lab" / "hydro-lab.js").read_text()
+        for needle in ("actual computed velocity", "hu/h", "closed-wall residual", "advanceTo", "synthetic educational"):
+            self.assertIn(needle, hydro_js)
+        index_html = (HIVETERRA / "index.html").read_text()
+        self.assertIn('href="hydro-lab/"', index_html)
 
 
 if __name__ == "__main__":

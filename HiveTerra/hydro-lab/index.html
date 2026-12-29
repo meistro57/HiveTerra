@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111d">
+<link rel="icon" href="data:,">
+<title>HiveTerra | Hydrodynamics laboratory</title>
+<link rel="stylesheet" href="hydro-lab.css">
+</head>
+<body data-ready="false">
+<header>
+  <div class="topline">
+    <div><span class="eyebrow">Mission 018 · isolated research prototype</span><h1>Hydrodynamics Laboratory</h1></div>
+    <nav aria-label="HiveTerra views"><a href="../index.html">Flow map</a><a href="../globe.html">Earth atlas</a><a href="../regions.html">Regions</a><a href="../ocean-lab/">Offshore lab</a></nav>
+  </div>
+  <p class="warning" id="status" role="status">Starting synthetic shallow-water tank…</p>
+  <p class="note">Educational synthetic shallow-water prototype: 2D depth-averaged shallow-water equations with explicit momentum, nonnegative depth, hydrostatic reconstruction and HLL finite-volume flux. <strong>Not</strong> a flood, tsunami, impact-wave, infrastructure-failure forecast, navigation tool or calibrated Lake Michigan prediction. The production solver, terrain data and cockpit are untouched.</p>
+</header>
+
+<main>
+  <section class="stage-panel">
+    <div id="canvasWrap" class="canvas-wrap"><canvas id="tankCanvas" aria-label="Evolving shallow-water depth, surface and velocity diagnostic view"></canvas></div>
+    <div class="legend">
+      <span><i class="sw dry"></i>Dry terrain (bed)</span>
+      <span><i class="sw wet"></i>Wet cell (depth / surface / momentum view)</span>
+      <span><i class="sw wall"></i>Closed wall boundary</span>
+      <span><i class="sw vector"></i>Actual computed velocity (hu/h, hv/h), wet cells only</span>
+    </div>
+    <p id="tankDescription" class="note"></p>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>Synthetic tank</h2>
+      <label>Tank geometry
+        <select id="tank">
+          <option value="flat-still">Flat still basin (lake at rest)</option>
+          <option value="smooth-ripple">Small smooth surface ripple</option>
+          <option value="slope">Sloping basin</option>
+          <option value="sill-overflow" selected>Sill overflow: two basins</option>
+          <option value="shallow-beach">Shallow beach wetting / drying</option>
+        </select>
+      </label>
+      <label>Grid resolution (bounded square cells)
+        <select id="resolution">
+          <option value="48">48 cells across</option>
+          <option value="64" selected>64 cells across</option>
+          <option value="96">96 cells across</option>
+          <option value="128">128 cells across</option>
+        </select>
+      </label>
+      <label>Diagnostic view
+        <select id="view">
+          <option value="depth" selected>Water depth</option>
+          <option value="surface">Surface elevation (bed + depth)</option>
+          <option value="momentum">Computed momentum / speed</option>
+        </select>
+      </label>
+      <label>Bed friction (Manning n)
+        <select id="friction">
+          <option value="0" selected>None (n = 0)</option>
+          <option value="0.01">Light (n = 0.01)</option>
+          <option value="0.03">Moderate (n = 0.03)</option>
+        </select>
+      </label>
+      <label>Playback speed (sim s per real s; independent of CFL dt)
+        <select id="playback">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <label class="check"><input id="vectors" type="checkbox" checked> Show computed velocity vectors</label>
+      <div class="actions">
+        <button id="toggle" type="button">Pause</button>
+        <button id="step" type="button">Step 0.05 sim s</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p id="vectorReadout" class="note"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Diagnostics</h2>
+      <dl>
+        <dt>Elapsed simulated time</dt><dd id="elapsedReadout">0 s</dd>
+        <dt>Numerical timestep / CFL</dt><dd id="dtReadout">—</dd>
+        <dt>Playback</dt><dd id="playbackReadout">1× (does not set CFL dt)</dd>
+        <dt>Volume ledger</dt><dd id="volumeReadout">—</dd>
+        <dt>Boundary / source ledger</dt><dd id="ledgerReadout">—</dd>
+        <dt>Minimum depth</dt><dd id="minDepthReadout">—</dd>
+        <dt>Peak speed</dt><dd id="peakSpeedReadout">—</dd>
+        <dt>Wet area</dt><dd id="wetReadout">—</dd>
+        <dt>Energy check (optional)</dt><dd id="energyReadout">—</dd>
+        <dt>Method &amp; limits</dt><dd>Audusse hydrostatic reconstruction + HLL finite-volume flux; explicit CFL-bounded substeps; closed walls; hydrostatic depth-averaged; no dispersion, impact, sediment or infrastructure physics; grid resolution limits wet/dry fronts and wave accuracy.</dd>
+      </dl>
+    </section>
+  </aside>
+</main>
+<script src="../hydro-core.js"></script>
+<script src="hydro-lab.js"></script>
+</body>
+</html>
