@@ -1,0 +1,52 @@
+{
+  "format": "hiveterra-globe-v1",
+  "product": "GEBCO_2025 Grid, ice-surface elevation",
+  "citation": "GEBCO Compilation Group (2025), GEBCO 2025 Grid",
+  "doi": "10.5285/37c52e96-24ea-67ce-e063-7086abc05f29",
+  "sourceURL": "https://dap.ceda.ac.uk/thredds/dodsC/bodc/gebco/global/gebco_2025/ice_surface_elevation/netcdf/GEBCO_2025.nc",
+  "queryURL": "https://dap.ceda.ac.uk/thredds/dodsC/bodc/gebco/global/gebco_2025/ice_surface_elevation/netcdf/GEBCO_2025.nc.ascii?elevation%5B60:120:43140%5D%5B60:120:86340%5D",
+  "metadataURL": "https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid",
+  "units": "m",
+  "horizontalCRS": "WGS84",
+  "verticalReference": "Assumed mean sea level; source heterogeneity",
+  "sampling": "Point samples, every 120th 15-arc-second source cell; not area averages. South to north, west to east.",
+  "cols": 720,
+  "rows": 360,
+  "lat0": -89.74791666666667,
+  "lon0": -179.74791666666667,
+  "stepDegrees": 0.5,
+  "byteOrder": "little-endian signed int16",
+  "min": -10764,
+  "max": 6329,
+  "sha256": "3b418a7cacfcfa249237d501704ebc2a02a3088507d8ee9d12749785bff5a88d",
+  "chunks": [
+    {
+      "file": "gebco-2025-halfdegree-0.i16",
+      "rows": 90,
+      "startRow": 0,
+      "bytes": 129600,
+      "sha256": "75bd1ae323ecf66f346240c7cd8d3a9a8829cdd9e662c925349252473a039933"
+    },
+    {
+      "file": "gebco-2025-halfdegree-1.i16",
+      "rows": 90,
+      "startRow": 90,
+      "bytes": 129600,
+      "sha256": "81d69a6691709ee1651ff28039fbbcedfdc091ed6cd3e6d0e26cda137f63dc10"
+    },
+    {
+      "file": "gebco-2025-halfdegree-2.i16",
+      "rows": 90,
+      "startRow": 180,
+      "bytes": 129600,
+      "sha256": "4e522a179706126afe014954c384507ea74aaf79d8fc173fa7e0d561630ffaef"
+    },
+    {
+      "file": "gebco-2025-halfdegree-3.i16",
+      "rows": 90,
+      "startRow": 270,
+      "bytes": 129600,
+      "sha256": "7ea60ad1b3f2862e6d5b4a90f3e596b0f434bc73b656ac3bc82dd1ff6e44450f"
+    }
+  ]
+}
