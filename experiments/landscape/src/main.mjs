@@ -41,6 +41,16 @@ const curtainFrag = stitch(curtainFragRaw);
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+const handoffState = {
+  from: params.get('from') || null,
+  region: params.get('region') || 'lake',
+  entry: params.get('entry') || null,
+  returnLat: Number.isFinite(Number(params.get('returnLat'))) ? Number(params.get('returnLat')) : 42.4306103,
+  returnLon: Number.isFinite(Number(params.get('returnLon'))) ? Number(params.get('returnLon')) : -87.8023617,
+  returnZoom: Number.isFinite(Number(params.get('returnZoom'))) ? Math.max(1, Math.min(6, Number(params.get('returnZoom')))) : 4.2,
+  returnUrl: '../globe.html?return=lake&from=landscape&lat=42.430610&lon=-87.802362&zoom=4.20'
+};
+handoffState.returnUrl = `../globe.html?return=${encodeURIComponent(handoffState.region)}&from=landscape&lat=${handoffState.returnLat.toFixed(6)}&lon=${handoffState.returnLon.toFixed(6)}&zoom=${handoffState.returnZoom.toFixed(2)}`;
 const host = $('viewport');
 const canvas = $('scene');
 const fallbackCanvas = $('fallbackCanvas');
@@ -613,10 +623,16 @@ function initWebGL() {
   scene.add(group);
   createSceneGeometry();
 
-  // Apply initial camera preset.
+  // Apply initial camera preset (or deterministic orbital descent when arriving from Earth atlas).
   const initialPreset = params.get('preset') || 'overview';
-  const pose = director.goToPreset(initialPreset, [0, 0, 0], [0, 0, 0], 38, true);
-  applyDirectorPose(pose);
+  if (handoffState.from === 'globe' && handoffState.entry === 'orbit-flyin' && !params.has('preset') && !reducedMotion) {
+    const startPose = director.goToPreset('topdown', [0, 0, 0], [0, 0, 0], 36, true);
+    applyDirectorPose(startPose);
+    director.goToPreset('overview', startPose.pos, startPose.target, startPose.fov, false);
+  } else {
+    const pose = director.goToPreset(initialPreset, [0, 0, 0], [0, 0, 0], 38, true);
+    applyDirectorPose(pose);
+  }
   controls.saveState();
   setPresetButtonActive(director.activePreset);
 
@@ -1061,6 +1077,7 @@ function exposeDiagnosticsApi() {
           p95CpuMs: Number(p95CpuMs.toFixed(2))
         },
         ledger: grid && sim ? ledgerSnapshot(grid, sim) : null,
+        handoff: handoffState,
         frames: frameCount
       };
     },
@@ -1155,6 +1172,8 @@ async function load() {
   const loadingEl = $('loading');
   if (loadingEl) loadingEl.hidden = true;
   if ($('source')) $('source').href = grid.provenance.metadataURL;
+  if ($('returnGlobe')) $('returnGlobe').href = handoffState.returnUrl;
+  if ($('navAtlas') && handoffState.from === 'globe') $('navAtlas').href = handoffState.returnUrl;
 
   exposeDiagnosticsApi();
   renderNow();

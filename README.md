@@ -16,12 +16,17 @@ reference is the 176 m Lake Michigan chart low-water datum, not today's
 observed lake surface. See [source metadata, reproducible import, data
 limitations and datum review](docs/lake-michigan-data.md).
 
-The **Earth globe** is a separate navigation atlas with 259,200 actual
-GEBCO 2025 sampled elevation values, a lightweight WebGL renderer and
-Canvas2D fallback. Orbit/zoom and select coordinates; focus Illinois Beach
-to launch the independently sourced regional simulation. See
-[globe data, attribution and reproduction](docs/globe-data.md).
-The globe is not a global inundation model.
+The **Earth globe** is a separate continuous navigation atlas with 259,200
+actual GEBCO 2025 sampled elevation values, progressive visible-band streaming
+within a bounded cache, verified WGS84↔UTM16N horizontal transforms, explicit
+no-coverage readouts, a lightweight WebGL renderer and selectable Canvas2D
+low-power fallback. Orbit/zoom, inspect coordinates and verified coverage
+boundaries, and fly directly from the globe into Illinois Beach's 3D shoreline
+or 2D regional simulation (with deterministic round-trip return). See
+[globe data, attribution and reproduction](docs/globe-data.md) and
+[Mission 009 geospatial navigation & compatibility report](docs/atlas-navigation.md).
+The globe is navigation only — not a global inundation model or fake global
+high-resolution terrain.
 
 The separate `HiveTerra/data/synthetic-saddle.json` fixture is explicitly
 synthetic; never confuse it with measured Earth data.
@@ -62,7 +67,7 @@ and open [the coverage view](HiveTerra/regions.html) through a local server.
 
 - `HiveTerra/index.html` — regional UI and controls
 - `HiveTerra/globe.html` — interactive Earth atlas
-- `HiveTerra/globe-core.js`, `globe-render.js`, `globe.js` — data, sphere geometry, rendering and interaction
+- `HiveTerra/globe-core.js`, `globe-geo.js`, `globe-render.js`, `globe.js` — data, geodesy/streaming/handoff, sphere geometry, rendering and interaction
 - `HiveTerra/data/globe/` — pinned GEBCO-derived 0.5° navigation data
 - `scripts/import_gebco_globe.py` — reproducible bounded global sample import
 - `HiveTerra/app.css` — styling
@@ -121,6 +126,7 @@ python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
 python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
+node tests/atlas_navigation_audit.mjs
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual

@@ -1,12 +1,14 @@
-/* Actual spherical ray projection; WebGL fast path and capped Canvas2D fallback. */
+/* Actual spherical ray projection; WebGL fast path, progressive texture upload
+ * and capped Canvas2D low-power fallback. */
 (function(root,factory){
   var api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.HiveTerraGlobeRender=api;
 }(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  function cpuPixels(core,texture,v,w,h,pixels){
-    var r=core.radius(w,h,v),b=core.basis(v),cx=w/2,cy=h/2;
+  function cpuPixels(core,texture,v,w,h,pixels,opticalScale){
+    var scale=Number.isFinite(opticalScale)&&opticalScale>0?opticalScale:1;
+    var r=core.radius(w,h,v)*scale,b=core.basis(v),cx=w/2,cy=h/2;
     for(var y=0;y<h;y++)for(var x=0;x<w;x++){
       var k=(y*w+x)*4,nx=(x+0.5-cx)/r,ny=(cy-y-0.5)/r,q=nx*nx+ny*ny;
       if(q>1){
@@ -23,13 +25,18 @@
     return pixels;
   }
   function canvasRenderer(core,canvas,texture){
-    var ctx=canvas.getContext('2d',{alpha:false}),image=null;
+    var ctx=canvas.getContext('2d',{alpha:false}),image=null,currentTexture=texture;
     if(!ctx)throw Error('Canvas rendering unavailable.');
-    return {name:'Canvas2D fallback',draw:function(v){
-      var w=canvas.width,h=canvas.height;
-      if(!image||image.width!==w||image.height!==h)image=ctx.createImageData(w,h);
-      cpuPixels(core,texture,v,w,h,image.data);ctx.putImageData(image,0,0);
-    }};
+    return {
+      name:'Canvas2D fallback',
+      updateTexture:function(nextTexture){currentTexture=nextTexture;},
+      dispose:function(){image=null;},
+      draw:function(v,opticalScale){
+        var w=canvas.width,h=canvas.height;
+        if(!image||image.width!==w||image.height!==h)image=ctx.createImageData(w,h);
+        cpuPixels(core,currentTexture,v,w,h,image.data,opticalScale);ctx.putImageData(image,0,0);
+      }
+    };
   }
   function webglRenderer(core,canvas,texture){
     var gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
@@ -56,7 +63,8 @@
       if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s)||'Shader compile failed.');
       return s;
     }
-    var prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);
+    var vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);
+    var prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
     if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog)||'Shader link failed.');
     gl.useProgram(prog);
     var buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -68,13 +76,26 @@
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     var u={};['size','radius','front','right','up','surface'].forEach(function(n){u[n]=gl.getUniformLocation(prog,n);});
     gl.uniform1i(u.surface,0);
-    return {name:'WebGL',draw:function(v){
-      if(gl.isContextLost())throw Error('WebGL context lost.');
-      var w=canvas.width,h=canvas.height,b=core.basis(v);
-      gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);gl.uniform1f(u.radius,core.radius(w,h,v));
-      gl.uniform3fv(u.front,b.front);gl.uniform3fv(u.right,b.right);gl.uniform3fv(u.up,b.up);
-      gl.drawArrays(gl.TRIANGLES,0,3);
-    }};
+    return {
+      name:'WebGL',
+      updateTexture:function(nextTexture){
+        if(gl.isContextLost())return;
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,core.COLS,core.ROWS,gl.RGBA,gl.UNSIGNED_BYTE,nextTexture);
+      },
+      dispose:function(){
+        if(gl.isContextLost())return;
+        gl.deleteTexture(tex);gl.deleteBuffer(buffer);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);
+      },
+      draw:function(v,opticalScale){
+        if(gl.isContextLost())throw Error('WebGL context lost.');
+        var scale=Number.isFinite(opticalScale)&&opticalScale>0?opticalScale:1;
+        var w=canvas.width,h=canvas.height,b=core.basis(v);
+        gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);gl.uniform1f(u.radius,core.radius(w,h,v)*scale);
+        gl.uniform3fv(u.front,b.front);gl.uniform3fv(u.right,b.right);gl.uniform3fv(u.up,b.up);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+      }
+    };
   }
   return {cpuPixels:cpuPixels,canvasRenderer:canvasRenderer,webglRenderer:webglRenderer};
 }));
