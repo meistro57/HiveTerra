@@ -93,10 +93,10 @@ function findChrome() {
   const candidates = [
     process.env.CHROMIUM_BIN,
     '/home/mark/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable'
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser'
   ].filter(Boolean);
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
@@ -201,6 +201,7 @@ async function launchChrome(chromeBin, nativeGpu = false) {
     '--enable-webgl',
     '--ignore-gpu-blocklist',
     '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
     `--user-data-dir=${userDataDir}`
   ];
   if (nativeGpu) {
@@ -210,48 +211,72 @@ async function launchChrome(chromeBin, nativeGpu = false) {
   }
   args.push('about:blank');
   const proc = spawn(chromeBin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-  let port = null;
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Timed out starting headless Chromium')), 20000);
-    proc.stderr.on('data', (buf) => {
-      const text = String(buf);
-      const m = text.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
-      if (m && !port) {
-        port = Number(m[1]);
-        clearTimeout(timeout);
-        resolve();
-      }
-    });
-    proc.on('exit', (code) => {
-      if (!port) {
-        clearTimeout(timeout);
-        reject(new Error(`Chromium exited early with code ${code}`));
-      }
-    });
+  let stderrTail = '';
+  let launchError;
+  let cdp;
+  proc.stdout.resume();
+  proc.stderr.on('data', (buf) => {
+    stderrTail = (stderrTail + String(buf)).slice(-8192);
   });
+  proc.on('error', (err) => { launchError = err; });
 
-  let pageTarget = null;
-  for (let i = 0; i < 25; i++) {
-    const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json());
-    pageTarget = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-    if (pageTarget) break;
-    await new Promise((r) => setTimeout(r, 80));
-  }
-  if (!pageTarget) throw new Error('No page target found in headless Chromium');
-
-  const cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
-  await cdp.ready;
-  await cdp.send('Page.enable');
-  await cdp.send('Runtime.enable');
-  await cdp.send('DOM.enable');
-  return {
-    cdp,
-    close: () => {
-      cdp.close();
-      try { proc.kill('SIGKILL'); } catch (_) {}
-      try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
-    }
+  const close = () => {
+    cdp?.close();
+    try { proc.kill('SIGKILL'); } catch (_) {}
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
   };
+
+  try {
+    // Chrome publishes the dynamically allocated port in the profile directory.
+    // Also accept the stderr banner for builds which do not write this file.
+    // Poll readiness rather than assuming the banner arrives in one stream chunk.
+    const deadline = Date.now() + 45000;
+    let pageTarget = null;
+    while (Date.now() < deadline) {
+      if (launchError) throw launchError;
+      if (proc.exitCode !== null || proc.signalCode !== null) {
+        throw new Error('Chromium exited before DevTools became ready: ' + (proc.exitCode ?? proc.signalCode));
+      }
+      let port;
+      try {
+        const firstLine = fs.readFileSync(path.join(userDataDir, 'DevToolsActivePort'), 'utf8').split(/\r?\n/)[0];
+        if (/^\d+$/.test(firstLine)) port = Number(firstLine);
+      } catch (err) {
+        if (err.code !== 'ENOENT') throw err;
+      }
+      if (!port) {
+        const match = stderrTail.match(/DevTools listening on ws:\/\/[^/\s]+:(\d+)\//);
+        if (match) port = Number(match[1]);
+      }
+      if (Number.isInteger(port) && port > 0 && port < 65536) {
+        try {
+          const response = await fetch('http://127.0.0.1:' + port + '/json/list', {
+            signal: AbortSignal.timeout(1000)
+          });
+          if (response.ok) {
+            const targets = await response.json();
+            if (Array.isArray(targets)) {
+              pageTarget = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+              if (pageTarget) break;
+            }
+          }
+        } catch (_) {
+          // The DevTools HTTP endpoint may not be listening yet; retry within the deadline.
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    if (!pageTarget) throw new Error('Timed out starting headless Chromium (DevTools page not ready after 45 s)');
+    cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
+    await cdp.ready;
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('DOM.enable');
+    return { cdp, close };
+  } catch (err) {
+    close();
+    throw new Error(err.message + '\nChrome executable: ' + chromeBin + '\nChromium stderr (last 8 KiB):\n' + (stderrTail || '(none)'), { cause: err });
+  }
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1016,11 +1041,12 @@ async function main() {
       throw new Error('No Chromium executable found (set CHROMIUM_BIN or pass --skip-browser for CPU-only gates)');
     }
     const { server, baseUrl } = await startStaticServer();
-    const browser = await launchChrome(chromeBin, opts.nativeGpu);
+    let browser;
     const consoleErrors = [];
     const pageErrors = [];
     const dialogs = [];
     try {
+      browser = await launchChrome(chromeBin, opts.nativeGpu);
       browser.cdp.on('Page.javascriptDialogOpening', (p) => {
         dialogs.push(`${p.type}: ${p.message}`);
         browser.cdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
@@ -1078,7 +1104,7 @@ async function main() {
         views
       };
     } finally {
-      browser.close();
+      browser?.close();
       server.close();
     }
   }
