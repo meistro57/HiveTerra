@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b33">
+<title>HiveTerra | Offshore Observatory</title>
+<link rel="stylesheet" href="ocean.css">
+</head>
+<body data-backend="starting">
+<main>
+<canvas id="ocean" tabindex="0" aria-label="Virtual offshore ocean; use arrow keys to rotate and plus or minus to change altitude"></canvas>
+<header>
+  <a class="back" href="../index.html">← HiveTerra</a>
+  <div class="heading"><span class="eyebrow">Experimental ocean lab</span><h1>Offshore Observatory</h1><p>Procedural deep-water waves · not a local flood forecast</p></div>
+  <div class="telemetry"><span id="status" role="status">Starting WebGPU…</span><span><b id="fps">—</b> <span class="separator">/</span> <b id="clock">0.0 s</b></span></div>
+</header>
+<section id="failure" class="failure" hidden>
+  <h2>This ocean needs WebGPU</h2>
+  <p>The spectral wave calculation requires a compatible browser and GPU. HiveTerra's regional simulation and Earth atlas still offer their existing fallbacks.</p>
+  <a href="../globe.html">Open Earth atlas</a>
+</section>
+<section class="panel" aria-label="Surface controls">
+  <div class="panel-top"><strong>Sea state</strong><div class="actions"><button id="pause" type="button">Pause</button><button id="reset" type="button">Reset time</button><button id="home" type="button">Reset view</button></div></div>
+  <div class="controls">
+    <label>Quality <select id="quality"><option value="pocket">Pocket · 64²</option><option value="balanced">Balanced · 128²</option><option value="ultra">Ultra · 256²</option><option value="cinematic">Cinematic · 256²</option></select></label>
+    <label>Wind <output id="windValue">20</output><input id="wind" type="range" min="6" max="26" step="1" value="20"></label>
+    <label>Sun elevation <output id="sunValue">0.3</output><input id="sun" type="range" min="0.08" max="1.1" step="0.05" value="0.3"></label>
+    <label>Exposure <output id="exposureValue">1.1</output><input id="exposure" type="range" min="0.4" max="1.8" step="0.1" value="1.1"></label>
+    <label>Whitecaps <output id="foamValue">1.0</output><input id="foam" type="range" min="0" max="2" step="0.1" value="1"></label>
+    <label>Playback <output id="speedValue">1.0</output><input id="speed" type="range" min="0.25" max="2" step="0.25" value="1"></label>
+  </div>
+  <footer>Drag to look around · scroll to change altitude · <a href="https://luma.gl/docs/packages/graph/gpu-simulation/spectral-ocean-simulation">luma.gl spectral simulation</a></footer>
+</section>
+</main>
+<script type="module" src="ocean.bundle.js"></script>
+</body>
+</html>
