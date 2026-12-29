@@ -35,11 +35,13 @@ water volume or navigation. Shading is not calibrated optics, a physical wave
 or current model, or a validated flood forecast. See
 [rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
 
-## 3D Shoreline Observatory
+## 3D Shoreline Observatory (Mission 006 & 008)
 
-[Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Orbit the measured Illinois Beach terrain, approach the shore, reveal the lakebed and explore hypothetical boundary levels with the existing regional solver. Rendering-only relief exaggeration and procedural elevation tint are visibly labelled, and the numerical water ledger is preserved. This independent WebGL2 view requires a compatible GPU; the existing map and globe remain available. See [build and scientific limitations](experiments/landscape/README.md).
+[Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Explore the measured Illinois Beach terrain with physically inspired day/night atmosphere and aerial-perspective haze, illustrative procedural coastal materials, depth/clarity-dependent water optics, restrained derivative-filtered ripples, near-shore foam, smooth orbit-to-coastal flyover, camera presets, fullscreen/PNG capture, and honest valid/no-data cutaway walls around the 5 omitted survey cells. Four quality tiers (**Pocket**, **Balanced**, **Ultra**, **Cinematic**) scale pixel budgets and optional planar reflection / HDR post-processing passes independently of the conservative water ledger, with an interactive **Canvas2D fallback** when WebGL2 is unavailable. Procedural terrain detail is illustrative (not measured land cover or photorealistic imagery at 20 m survey resolution). See [build, architecture and scientific limitations](experiments/landscape/README.md).
 
 ![Rendered Shoreline Observatory desktop preview](docs/shoreline-preview.jpg)
+
+![Shoreline Observatory golden-hour coastal flyover](docs/shoreline-coastal-preview.jpg)
 
 ## Layout
 
@@ -97,6 +99,7 @@ node --test tests/*.test.cjs
 python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
 python3 tests/water_render_browser.py
+node tests/landscape_browser_audit.mjs
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
