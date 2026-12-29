@@ -17,6 +17,8 @@
   var tileLoader = null;
   var tileManifestPromise = null;
   var activeRenderer = null;
+  var activeGpuCanvas = null;
+  var lastRenderStatus = '';
   var rendererToken = 0;
   var renderProfile = { name: 'balanced', cpuMaxSide: 288, gpuMaxSide: 1024, maxFps: 45, cpuFps: 16, reduceMotion: false };
   var renderTime = 0;
@@ -188,8 +190,9 @@
   }
 
   function setRenderStatus(text) {
+    lastRenderStatus = String(text || '');
     var el = $('renderStatus');
-    if (el) el.textContent = text;
+    if (el) el.textContent = lastRenderStatus;
   }
 
   function envInfo() {
@@ -277,10 +280,12 @@
       var glCanvas = document.createElement('canvas');
       var glRenderer = WaterRender.createWebGL2Renderer(glCanvas);
       if (glRenderer) {
+        activeGpuCanvas = glCanvas;
         activateRenderer(glRenderer, note ? note + ' → WebGL2' : null);
         return;
       }
     }
+    activeGpuCanvas = null;
     if (!WaterRender) {
       activeRenderer = null;
       setRenderStatus('Renderer: Canvas2D legacy fallback');
@@ -700,12 +705,31 @@
     window.__HIVETERRA_APP__ = {
       onInspectShown: function () { resizeCanvas(); draw(); },
       setMapZoom: setMapZoom,
+      simulateContextLoss: function () {
+        if (activeGpuCanvas && typeof activeGpuCanvas.dispatchEvent === 'function' && typeof Event === 'function') {
+          var ev = new Event('webglcontextlost', { cancelable: true });
+          activeGpuCanvas.dispatchEvent(ev);
+          return true;
+        }
+        if (activeRenderer && typeof activeRenderer.onLost === 'function') {
+          activeRenderer.onLost();
+          return true;
+        }
+        return false;
+      },
       getState: function () {
         return {
           running: running,
           mapZoom: mapZoom,
           project: grid ? grid.name : null,
           backend: activeRenderer ? activeRenderer.backend : 'classic',
+          rendererName: activeRenderer ? activeRenderer.name : 'Canvas2D legacy fallback',
+          renderStatus: lastRenderStatus,
+          quality: renderProfile ? renderProfile.name : 'unknown',
+          canvasWidth: canvas ? canvas.width : 0,
+          canvasHeight: canvas ? canvas.height : 0,
+          gpuCanvasWidth: activeGpuCanvas ? activeGpuCanvas.width : 0,
+          gpuCanvasHeight: activeGpuCanvas ? activeGpuCanvas.height : 0,
           ledger: sim ? {
             elapsed: sim.stats.elapsed,
             level: sim.sea.level,

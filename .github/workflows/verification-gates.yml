@@ -1,0 +1,69 @@
+name: Verification Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cpu-and-build-gates:
+    name: CPU tests, build-lock & water-ledger gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Node core, solver, tile & verification tests
+        run: node --test tests/*.test.cjs
+
+      - name: Python data, importer & format tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Experiment unit tests (landscape & ocean-lab)
+        run: |
+          (cd experiments/landscape && npm test)
+          (cd experiments/ocean-lab && npm test)
+
+      - name: Build-lock & water-ledger invariance gate
+        run: node scripts/verify_graphics.mjs --skip-browser
+
+  software-browser-smoke:
+    name: Headless Chromium visual smoke (SwiftShader software — correctness only)
+    runs-on: ubuntu-latest
+    needs: cpu-and-build-gates
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Locate or install Chromium
+        run: |
+          if command -v chromium-browser >/dev/null 2>&1; then
+            echo "CHROMIUM_BIN=$(command -v chromium-browser)" >> "$GITHUB_ENV"
+          elif command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROMIUM_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            sudo apt-get update && sudo apt-get install -y chromium-browser
+            echo "CHROMIUM_BIN=$(command -v chromium-browser)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Cross-view browser visual regression & context-loss smoke (software)
+        run: |
+          node scripts/verify_graphics.mjs \
+            --device-label "GitHub Actions ubuntu-latest Chromium (SwiftShader software)" \
+            --max-frames 16 \
+            --out-report /tmp/hiveterra-ci-software-report.json
+
+      - name: Upload software smoke report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: software-browser-smoke-report
+          path: /tmp/hiveterra-ci-software-report.json
