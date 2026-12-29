@@ -1,0 +1,78 @@
+"""Standard-library checks for the HiveTerra solver prototype.
+
+This does not verify the terrain model against measured Earth. It verifies
+syntax and the documented grid format, and it exercises the same checks the
+browser uses for input validation. The Python code is intentionally a small
+port of the browser solver's validation contract; the browser files remain the
+deployed implementation.
+"""
+
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HIVETERRA = ROOT / "HiveTerra"
+
+
+class TerrainFormatTests(unittest.TestCase):
+    def setUp(self):
+        self.data = json.loads((HIVETERRA / "data" / "synthetic-saddle.json").read_text())
+
+    def validate(self, data):
+        if not isinstance(data, dict):
+            raise ValueError("Terrain JSON must be an object.")
+        cols, rows = data.get("cols"), data.get("rows")
+        if not isinstance(cols, int) or not isinstance(rows, int) or cols < 3 or rows < 3:
+            raise ValueError("cols and rows must be integers of at least 3.")
+        elevation = data.get("elevation")
+        if not isinstance(elevation, list) or len(elevation) != cols * rows:
+            raise ValueError("elevation must contain cols * rows entries.")
+        cell_size = data.get("cellSize")
+        if not isinstance(cell_size, (int, float)) or cell_size <= 0:
+            raise ValueError("cellSize must be positive.")
+        mask = data.get("mask")
+        if mask is not None and (not isinstance(mask, list) or len(mask) != cols * rows):
+            raise ValueError("mask must contain cols * rows entries when provided.")
+        values = [float(v) for v in elevation]
+        if not all(v == v and abs(v) != float("inf") for v in values):
+            raise ValueError("elevation values must be finite.")
+        inside = mask if mask is not None else [1] * (cols * rows)
+        if not any(v != 0 for v in inside):
+            raise ValueError("Terrain has no cells inside the domain.")
+        return cols, rows, cell_size, values, inside
+
+    def test_synthetic_demo_is_labelled_and_valid(self):
+        self.assertEqual(self.data["format"], "hiveterra-grid-v1")
+        self.assertEqual(self.data["units"], "m")
+        self.assertTrue(self.data["verticalDatum"])
+        self.assertIn("synthetic", self.data["note"].lower())
+        cols, rows, cell_size, elevation, inside = self.validate(self.data)
+        self.assertEqual(cell_size, 100)
+        self.assertEqual((cols, rows), (12, 8))
+        self.assertEqual(len(elevation), 96)
+        self.assertEqual(sum(inside), 96)
+
+    def test_rejects_wrong_elevation_count(self):
+        broken = dict(self.data)
+        broken["elevation"] = self.data["elevation"][:-1]
+        with self.assertRaises(ValueError):
+            self.validate(broken)
+
+    def test_rejects_empty_mask(self):
+        broken = dict(self.data)
+        broken["mask"] = [0] * (self.data["cols"] * self.data["rows"])
+        with self.assertRaises(ValueError):
+            self.validate(broken)
+
+    def test_js_assets_have_required_identifiers(self):
+        solver = (HIVETERRA / "solver.js").read_text()
+        app = (HIVETERRA / "app.js").read_text()
+        for needle in ("createSimulation", "function validate", "setTarget", "setLevel", "reset", "step"):
+            self.assertIn(needle, solver)
+        for needle in ("hiveterra-grid-v1", "targetLevel", "riseRate", "playback", "depth", "speed"):
+            self.assertIn(needle, app)
+
+
+if __name__ == "__main__":
+    unittest.main()

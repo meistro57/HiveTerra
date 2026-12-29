@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveTerra prototype</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>HiveTerra</h1>
+  <p class="warning">Synthetic solver test bench. Not Earth data. Not a validated flood forecast. No terrain editing.</p>
+</header>
+<main>
+  <section id="controls" aria-label="Simulation controls">
+    <label>Mode
+      <select id="mode">
+        <option value="ocean">Ocean (open boundary source)</option>
+        <option value="lake">Lake (source cells marked 0)</option>
+      </select>
+    </label>
+    <label>Target boundary level (m): <output id="targetValue">0.0</output>
+      <input id="targetLevel" type="range" min="-20" max="20" step="0.1" value="0">
+    </label>
+    <label>Rise rate (m per simulated hour): <output id="riseValue">0.5</output>
+      <input id="riseRate" type="range" min="0" max="5" step="0.1" value="0.5">
+    </label>
+    <label>Playback speed (simulated seconds per real second): <output id="playbackValue">60</output>
+      <input id="playback" type="range" min="1" max="3600" step="1" value="60">
+    </label>
+    <button id="toggle">Run</button>
+    <button id="step">Step 1 s</button>
+    <button id="reset">Reset</button>
+    <label>Visualization
+      <select id="view">
+        <option value="depth">Water depth</option>
+        <option value="speed">Flow speed</option>
+      </select>
+    </label>
+    <label>Terrain import
+      <input id="terrainFile" type="file" accept="application/json,.json">
+    </label>
+  </section>
+
+  <section id="stage">
+    <canvas id="map" width="720" height="480" aria-label="HiveTerra terrain and water map"></canvas>
+    <aside id="readout" aria-live="polite">
+      <h2>State</h2>
+      <dl>
+        <dt>Sim elapsed</dt><dd id="elapsed">0 s</dd>
+        <dt>Boundary target</dt><dd id="targetReadout">0.00 m</dd>
+        <dt>Current boundary</dt><dd id="levelReadout">0.00 m</dd>
+        <dt>Water volume</dt><dd id="volumeReadout">0 m3</dd>
+        <dt>Source added</dt><dd id="addedReadout">0 m3</dd>
+        <dt>Source removed</dt><dd id="removedReadout">0 m3</dd>
+        <dt>Boundary out</dt><dd id="outReadout">0 m3</dd>
+        <dt>Last dt</dt><dd id="dtReadout">0 s</dd>
+        <dt>Project</dt><dd id="projectReadout">synthetic-saddle.json</dd>
+      </dl>
+      <h2>Selected cell</h2>
+      <p id="cellReadout">Click the grid.</p>
+      <h2>Ramps</h2>
+      <div id="legend"></div>
+    </aside>
+  </section>
+
+  <section id="docs">
+    <h2>Gridded elevation format (hiveterra-grid-v1)</h2>
+    <p>JSON with <code>format</code>, <code>name</code>, <code>units</code> (must be metres), <code>verticalDatum</code>, <code>cellSize</code> in metres, integer <code>cols</code>, <code>rows</code>, and row-major <code>elevation</code> of exactly <code>cols * rows</code> finite numbers. Optional <code>mask</code> uses 1 for inside the domain and 0 for outside source water. For a lake, set source cells that are below the starting boundary level to 0.</p>
+    <h2>Real data instructions (offline workspace; no data is bundled)</h2>
+    <ol>
+      <li>GEBCO: download a regional subset of the GEBCO global grid and export elevation/bathymetry in metres on a consistent vertical datum. Use it for globe and ocean bathymetry work.</li>
+      <li>USGS 3DEP: download a 1/3 arc-second or 1-metre elevation product covering the test area and document its horizontal and vertical datums before resampling.</li>
+      <li>Great Lakes bathymetry: use an official NOAA or USGS Great Lakes bathymetric survey where one covers the area; convert depths to metres relative to the documented lake datum.</li>
+      <li>Clip and resample to a manageable regional grid, label the units and vertical datum, and import that JSON here. Terrain is never edited by the water solver.</li>
+    </ol>
+    <h2>Globe integration (next step)</h2>
+    <p>HiveTerra currently plays a regional raster. A globe is planned as a second view: a low-resolution global GEBCO grid as a textured sphere for navigation, with a selected region such as Lake Michigan extracted into the local solver grid. The globe is not implemented here, and no Earth geometry is fabricated.</p>
+  </section>
+</main>
+<script src="solver.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
