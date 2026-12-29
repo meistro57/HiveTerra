@@ -127,6 +127,7 @@ python3 tests/globe_browser_smoke.py
 python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
 node tests/atlas_navigation_audit.mjs
+node tests/observatory_browser_audit.mjs
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
