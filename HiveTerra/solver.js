@@ -5,6 +5,10 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  function numericArray(value) {
+    return Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView));
+  }
+
   function validate(data) {
     if (!data || typeof data !== 'object') throw new Error('Terrain data must be an object.');
     var cols = Number(data.cols);
@@ -12,7 +16,7 @@
     if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 3 || rows < 3) {
       throw new Error('cols and rows must be integers of at least 3.');
     }
-    if (!Array.isArray(data.elevation) || data.elevation.length !== cols * rows) {
+    if (!numericArray(data.elevation) || data.elevation.length !== cols * rows) {
       throw new Error('elevation must contain cols * rows entries.');
     }
     if (typeof data.cellSize !== 'number' || !Number.isFinite(data.cellSize) || data.cellSize <= 0) {
@@ -22,15 +26,18 @@
     var elevation = new Float64Array(n);
     var inside = new Uint8Array(n);
     var mask = data.mask;
-    if (mask !== undefined && (!Array.isArray(mask) || mask.length !== n)) {
+    if (mask !== undefined && (!numericArray(mask) || mask.length !== n)) {
       throw new Error('mask must contain cols * rows entries when provided.');
     }
     var interior = 0;
     for (var i = 0; i < n; i++) {
-      var e = Number(data.elevation[i]);
-      if (!Number.isFinite(e)) throw new Error('elevation[' + i + '] must be finite.');
+      var e = data.elevation[i];
+      if (typeof e !== 'number' || !Number.isFinite(e)) throw new Error('elevation[' + i + '] must be finite.');
       elevation[i] = e;
-      inside[i] = (mask === undefined || Number(mask[i]) !== 0) ? 1 : 0;
+      if (mask !== undefined && mask[i] !== 0 && mask[i] !== 1) {
+        throw new Error('mask[' + i + '] must be 0 or 1.');
+      }
+      inside[i] = (mask === undefined || mask[i] === 1) ? 1 : 0;
       if (inside[i]) interior++;
     }
     if (interior === 0) throw new Error('Terrain has no cells inside the domain.');
@@ -50,7 +57,6 @@
     var minDepth = opts.minDepth > 0 ? opts.minDepth : 1e-4;
     var maxDepth = opts.maxDepth > 0 ? opts.maxDepth : 400;
     var maxDt = opts.maxDt > 0 ? opts.maxDt : 10;
-    var maxIterations = opts.maxIterations > 0 ? opts.maxIterations : 1200;
     var maxSubsteps = opts.maxSubsteps > 0 ? opts.maxSubsteps : 20;
     var exchange = opts.exchange > 0 ? opts.exchange : 0.05;
     var buildup = opts.buildup >= 0 ? opts.buildup : 0.05;
@@ -78,38 +84,43 @@
       if (x === 0 || y === 0 || x === cols - 1 || y === rows - 1) return true;
       return inside[i - 1] === 0 || inside[i + 1] === 0 || inside[i - cols] === 0 || inside[i + cols] === 0;
     }
-    function touchesSource(i) {
-      var x = i % cols;
-      var y = (i - x) / cols;
-      if (x > 0 && inside[i - 1] === 0 && elev[i - 1] < sea.level) return true;
-      if (x < cols - 1 && inside[i + 1] === 0 && elev[i + 1] < sea.level) return true;
-      if (y > 0 && inside[i - cols] === 0 && elev[i - cols] < sea.level) return true;
-      if (y < rows - 1 && inside[i + cols] === 0 && elev[i + cols] < sea.level) return true;
-      return false;
+    // In lake mode zero-mask cells are a prescribed reservoir, not simulated
+    // volume. Their bed height is a sill: a fallen reservoir cannot pull water
+    // uphill/out through a dry sill. Ocean mode keeps the open-domain edge.
+    function lakeSill(i) {
+      var x = i % cols, y = Math.floor(i / cols), sill = Infinity;
+      if (x > 0 && !inside[i - 1]) sill = Math.min(sill, elev[i - 1]);
+      if (x < cols - 1 && !inside[i + 1]) sill = Math.min(sill, elev[i + 1]);
+      if (y > 0 && !inside[i - cols]) sill = Math.min(sill, elev[i - cols]);
+      if (y < rows - 1 && !inside[i + cols]) sill = Math.min(sill, elev[i + cols]);
+      return sill;
     }
     function applySource(h) {
       var lake = sea.mode === 'lake';
-      var added = 0;
-      var removed = 0;
-      var cap = buildup > 0 ? buildup * h / area : Infinity;
+      var cap = buildup > 0 && Number.isFinite(h) ? buildup * h / area : Infinity;
       for (var i = 0; i < n; i++) {
-        if (inside[i] !== 1) continue;
-        var exposed = lake ? touchesSource(i) : isBoundary(i);
-        if (!exposed || elev[i] >= sea.level) continue;
-        var want = Math.min(maxDepth, sea.level - elev[i]);
-        if (want > water[i]) {
-          var add = Math.min(want - water[i], cap);
-          added += add * area;
-          water[i] += add;
-        }
-        if (want < water[i]) {
-          var remove = Math.min(water[i] - want, cap);
-          removed += remove * area;
-          water[i] -= remove;
-        }
+        if (!isLand(i)) continue;
+        var level = sea.level;
+        if (lake) {
+          var sill = lakeSill(i);
+          if (!Number.isFinite(sill)) continue;
+          // Below a source sill only draining down to the sill is possible.
+          if (level <= sill) {
+            var drainFloor = Math.max(0, Math.min(maxDepth, sill - elev[i]));
+            var beforeDrain = water[i];
+            water[i] -= Math.min(Math.max(0, water[i] - drainFloor), cap);
+            stats.sourceRemoved += (beforeDrain - water[i]) * area;
+            continue;
+          }
+        } else if (!isBoundary(i)) continue;
+        var want = Math.max(0, Math.min(maxDepth, level - elev[i]));
+        var before = water[i];
+        var change = Math.max(-cap, Math.min(cap, want - before));
+        water[i] = before + change;
+        var actual = (water[i] - before) * area;
+        if (actual >= 0) stats.sourceAdded += actual;
+        else stats.sourceRemoved -= actual;
       }
-      stats.sourceAdded += added;
-      stats.sourceRemoved += removed;
     }
     function setTarget(level, mode) {
       if (Number.isFinite(level)) sea.targetLevel = level;
@@ -118,9 +129,15 @@
     function setLevel(level) {
       if (Number.isFinite(level)) sea.level = level;
     }
+    function refreshDepth() {
+      for (var i = 0; i < n; i++) depth[i] = isLand(i) ? water[i] : 0;
+    }
+    function massBalance() {
+      return totalVolume() - (stats.initialVolume + stats.sourceAdded -
+        stats.sourceRemoved - stats.boundaryOut);
+    }
     function reset(targetLevel, mode) {
       water.fill(0);
-      depth.fill(0);
       speed.fill(0);
       var level = Number.isFinite(targetLevel) ? targetLevel : sea.targetLevel;
       sea.targetLevel = level;
@@ -137,162 +154,110 @@
       stats.lastInflow = 0;
       stats.lastOutflow = 0;
       applySource(Infinity);
+      // Initial reservoir fill is the baseline, not subsequent source inflow.
       stats.initialVolume = totalVolume();
+      stats.sourceAdded = 0;
+      stats.sourceRemoved = 0;
+      refreshDepth();
     }
     function cflLimit() {
       var hMax = minDepth;
-      var sourceDepth = 0;
       for (var i = 0; i < n; i++) {
-        if (inside[i] === 1 && water[i] > hMax) hMax = water[i];
-        if (inside[i] === 0 && sea.level - elev[i] > sourceDepth) sourceDepth = sea.level - elev[i];
+        if (!isLand(i)) continue;
+        hMax = Math.max(hMax, water[i]);
+        if (sea.mode === 'ocean' ? isBoundary(i) : lakeSill(i) < sea.level) {
+          hMax = Math.max(hMax, Math.min(maxDepth, sea.level - elev[i]));
+        }
       }
-      var wave = Math.sqrt(9.81 * hMax) + Math.sqrt(9.81 * Math.max(0, sourceDepth));
-      return wave > 0 ? Math.min(maxDt, 0.35 * dx / wave) : maxDt;
+      return Math.min(maxDt, 0.35 * dx / Math.sqrt(9.81 * hMax));
     }
 
-    sea.level = sea.targetLevel;
-    applySource(Infinity);
-    stats.initialVolume = totalVolume();
+    reset(buildTarget, buildMode);
 
+    // Explicit illustrative four-neighbour exchange. Each unordered face is
+    // visited once, high free-surface to low; dry cells above the donor surface
+    // are barriers. Stage candidate volumes, then limit aggregate donor demand
+    // and receiver capacity before committing equal/opposite transfers.
+    // This conserves volume but is not a momentum-solving shallow-water model.
+    var east = new Float64Array(n), south = new Float64Array(n);
+    var demand = new Float64Array(n), arriving = new Float64Array(n);
+    var donorScale = new Float64Array(n), receiverScale = new Float64Array(n);
+    var delta = new Float64Array(n), throughput = new Float64Array(n);
     function substep(dt) {
-      var wetIndices = [];
-      var wetIndex = new Uint8Array(n);
-      var eta = new Float64Array(n);
-      var flood = new Float64Array(n);
-      var outflowRate = new Float64Array(n);
-      var inflowRate = new Float64Array(n);
-      var velocityX = new Float64Array(n);
-      var velocityY = new Float64Array(n);
-      var iteration = 0;
-      var changed = false;
-      var maxDelta = 0;
-      var i, wi, r, er, rx, ry, wc;
-      var cx, cy, targets, weights, total, cand, k, w, fill, fillVolume, out;
-
+      east.fill(0); south.fill(0); demand.fill(0); arriving.fill(0);
+      delta.fill(0); throughput.fill(0);
+      function proposal(a, b) {
+        if (!isLand(a) || !isLand(b)) return 0;
+        var sa = elev[a] + water[a], sb = elev[b] + water[b];
+        if (sa === sb) return 0;
+        var from = sa > sb ? a : b, to = from === a ? b : a;
+        if (water[from] <= minDepth || water[to] >= maxDepth) return 0;
+        var head = (elev[from] + water[from]) - (elev[to] + water[to]);
+        if (head <= 0) return 0;
+        // Illustrative weir-style transfer, capped at pairwise equalization.
+        var amount = Math.min(dx * (1 / 3) * Math.pow(head, 1.5) *
+          Math.sqrt(2 * 9.81) * exchange * dt, head * area / 2);
+        demand[from] += amount;
+        return from === a ? amount : -amount;
+      }
+      function eachFace(callback) {
+        for (var i = 0; i < n; i++) {
+          if (i % cols < cols - 1) callback(i, i + 1, east);
+          if (i + cols < n) callback(i, i + cols, south);
+        }
+      }
+      eachFace(function (a, b, face) { face[a] = proposal(a, b); });
+      for (var i = 0; i < n; i++) {
+        donorScale[i] = demand[i] > 0 ? Math.min(1, water[i] * area / demand[i]) : 1;
+      }
+      eachFace(function (a, b, face) {
+        var v = face[a];
+        if (v === 0) return;
+        var from = v > 0 ? a : b, to = v > 0 ? b : a;
+        v *= donorScale[from];
+        face[a] = v;
+        arriving[to] += Math.abs(v);
+      });
       for (i = 0; i < n; i++) {
-        if (inside[i] === 1) {
-          if (water[i] > minDepth) {
-            wetIndices.push(i);
-            wetIndex[i] = 1;
-            eta[i] = elev[i] + water[i];
-          } else {
-            eta[i] = -Infinity;
-          }
-          flood[i] = eta[i];
-        } else {
-          eta[i] = elev[i] < sea.level ? sea.level : -Infinity;
-          flood[i] = eta[i];
-        }
+        receiverScale[i] = arriving[i] > 0 ? Math.min(1,
+          Math.max(0, maxDepth - water[i]) * area / arriving[i]) : 1;
       }
-
-      for (iteration = 0; iteration < maxIterations; iteration++) {
-        changed = false;
-        maxDelta = 0;
-        for (wi = 0; wi < wetIndices.length; wi++) {
-          r = wetIndices[wi];
-          er = eta[r];
-          rx = r % cols;
-          ry = (r - rx) / cols;
-          if (rx > 0 && isLand(r - 1) && wetIndex[r - 1] === 0 && er > flood[r - 1]) {
-            if (er - flood[r - 1] > maxDelta) maxDelta = er - flood[r - 1];
-            flood[r - 1] = er;
-            changed = true;
-          }
-          if (rx < cols - 1 && isLand(r + 1) && wetIndex[r + 1] === 0 && er > flood[r + 1]) {
-            if (er - flood[r + 1] > maxDelta) maxDelta = er - flood[r + 1];
-            flood[r + 1] = er;
-            changed = true;
-          }
-          if (ry > 0 && isLand(r - cols) && wetIndex[r - cols] === 0 && er > flood[r - cols]) {
-            if (er - flood[r - cols] > maxDelta) maxDelta = er - flood[r - cols];
-            flood[r - cols] = er;
-            changed = true;
-          }
-          if (ry < rows - 1 && isLand(r + cols) && wetIndex[r + cols] === 0 && er > flood[r + cols]) {
-            if (er - flood[r + cols] > maxDelta) maxDelta = er - flood[r + cols];
-            flood[r + cols] = er;
-            changed = true;
-          }
-        }
-        if (!changed || maxDelta <= 1e-12) break;
-        for (wi = 0; wi < wetIndices.length; wi++) {
-          wc = wetIndices[wi];
-          if (flood[wc] > eta[wc]) eta[wc] = flood[wc];
-        }
-      }
-
-      for (i = 0; i < n; i++) {
-        if (!isLand(i) || wetIndex[i] === 1 || flood[i] === -Infinity) continue;
-        fill = flood[i] - elev[i];
-        if (fill <= 0) continue;
-        fillVolume = fill * area;
-        out = dx * (1 / 3) * Math.pow(fill, 1.5) * Math.sqrt(2 * 9.81) * exchange * dt;
-        if (out > fillVolume) out = fillVolume;
-        if (out <= 0) continue;
-        outflowRate[i] = out;
-        cx = i % cols;
-        cy = (i - cx) / cols;
-        targets = [];
-        weights = [];
-        total = 0;
-        cand = [cy > 0 ? i - cols : -1, cy < rows - 1 ? i + cols : -1, cx > 0 ? i - 1 : -1, cx < cols - 1 ? i + 1 : -1];
-        for (k = 0; k < 4; k++) {
-          if (cand[k] < 0) continue;
-          targets.push(cand[k]);
-          w = 0;
-          if (isLand(cand[k]) && flood[cand[k]] >= flood[i] - 1e-9) {
-            w = wetIndex[cand[k]] === 1 ? 4 : 1;
-            if (w > 0) {
-              velocityX[i] += (k === 3 ? 1 : k === 2 ? -1 : 0);
-              velocityY[i] += (k === 1 ? 1 : k === 0 ? -1 : 0);
-              velocityX[cand[k]] -= (k === 3 ? 1 : k === 2 ? -1 : 0);
-              velocityY[cand[k]] -= (k === 1 ? 1 : k === 0 ? -1 : 0);
-            }
-          }
-          weights.push(w);
-          total += w;
-        }
-        if (total === 0) {
-          outflowRate[i] = 0;
-          continue;
-        }
-        for (k = 0; k < targets.length; k++) {
-          if (weights[k] === 0) continue;
-          inflowRate[targets[k]] += out * weights[k] / total;
-        }
-      }
-
-      var boundaryOut = 0;
-      var inflow = 0;
-      var outflow = 0;
+      var exchanged = 0;
+      eachFace(function (a, b, face) {
+        var v = face[a];
+        if (v === 0) return;
+        var from = v > 0 ? a : b, to = v > 0 ? b : a;
+        var amount = Math.abs(v) * receiverScale[to];
+        delta[from] -= amount; delta[to] += amount;
+        throughput[from] += amount; throughput[to] += amount;
+        exchanged += amount;
+      });
       for (i = 0; i < n; i++) {
         if (!isLand(i)) continue;
-        var next = water[i] + (inflowRate[i] - outflowRate[i]) / area;
-        if (next < 0) next = 0;
-        if (next > maxDepth) {
-          boundaryOut += (next - maxDepth) * area;
-          next = maxDepth;
-        }
-        water[i] = next;
-        inflow += inflowRate[i];
-        outflow += outflowRate[i];
-        speed[i] = (inflowRate[i] + outflowRate[i]) / area * exchange;
+        // Bounds already hold mathematically; clamp only floating-point noise.
+        water[i] = Math.max(0, Math.min(maxDepth, water[i] + delta[i] / area));
+        speed[i] = throughput[i] / (dt * dx * Math.max(minDepth, water[i]));
       }
-      stats.boundaryOut += boundaryOut;
-      stats.lastInflow = inflow;
-      stats.lastOutflow = outflow;
-      stats.lastIterations = iteration + 1;
-      stats.lastConverged = !changed || maxDelta <= 1e-12;
+      stats.lastInflow = exchanged;
+      stats.lastOutflow = exchanged;
+      stats.lastIterations = 1;
+      stats.lastConverged = true;
     }
 
-    function step(dtRequested) {
-      var limit = cflLimit();
-      var requested = dtRequested > 0 ? dtRequested : limit;
-      var target = Math.min(requested, limit * maxSubsteps);
-      var done = 0;
-      var sub = 0;
-      while (done < target - 1e-12 && sub < maxSubsteps) {
-        var h = Math.min(limit, target - done);
+    // Optional rise rate is metres per simulated hour, applied only to the
+    // time actually integrated. Playback controls requested time, not physics.
+    function step(dtRequested, riseRate) {
+      var requested = dtRequested === undefined ? cflLimit() : dtRequested;
+      if (!Number.isFinite(requested) || requested <= 0) return 0;
+      var done = 0, sub = 0;
+      while (done < requested - 1e-12 && sub < maxSubsteps) {
+        var h = Math.min(cflLimit(), requested - done);
+        if (!(h > 0) || !Number.isFinite(h)) break;
+        if (Number.isFinite(riseRate) && riseRate >= 0) {
+          var change = riseRate * h / 3600;
+          if (sea.level < sea.targetLevel) sea.level = Math.min(sea.targetLevel, sea.level + change);
+          else if (sea.level > sea.targetLevel) sea.level = Math.max(sea.targetLevel, sea.level - change);
+        }
         applySource(h);
         substep(h);
         done += h;
@@ -301,16 +266,14 @@
       stats.steps++;
       stats.elapsed += done;
       stats.lastDt = done;
-      for (var i = 0; i < n; i++) {
-        depth[i] = isLand(i) ? water[i] : 0;
-      }
+      refreshDepth();
       return done;
     }
 
     return {
       cols: cols, rows: rows, cellSize: dx, minDepth: minDepth,
       water: water, depth: depth, speed: speed, sea: sea, stats: stats,
-      totalVolume: totalVolume, setTarget: setTarget, setLevel: setLevel,
+      totalVolume: totalVolume, massBalance: massBalance, setTarget: setTarget, setLevel: setLevel,
       reset: reset, step: step, cflLimit: cflLimit
     };
   }

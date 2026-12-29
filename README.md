@@ -19,7 +19,7 @@ by the solver. No measured elevation or bathymetry is bundled.
 - `HiveTerra/index.html` — UI and controls
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — rendering, controls, terrain import, run loop
-- `HiveTerra/solver.js` — solver (`validate` + `createSimulation`), also
+- `HiveTerra/solver.js` — illustrative conservative four-neighbour exchange solver (`validate` + `createSimulation`), also
   loadable from Node for headless checks
 - `HiveTerra/data/synthetic-saddle.json` — synthetic demo terrain
   (format `hiveterra-grid-v1`)
@@ -52,37 +52,60 @@ validated flood forecast. No terrain editing."
 
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/*.test.cjs
+# Optional real browser: pip install playwright; install Chromium separately
+# or set CHROMIUM_BIN to your existing executable.
+python3 tests/browser_smoke.py
 ```
 
-The Python suite checks the grid contract and JS asset identifiers. The
-browser files remain the deployed implementation; the Python `validate` is a
-small port of the browser contract for CI-friendly checks.
+Python checks the synthetic grid and asset contract. Node tests the actual
+JS solver (including water accounting, barrier/overflow, bounds, source
+masks and simulation time) and a DOM-stub browser-glue integration check.
+The optional Playwright smoke uses a local server and real Chromium,
+including a mobile viewport, boot, controls and uploaded masked terrain.
 
-## Known limitation: solver mass-accounting caveat
+## Solver model and water accounting
 
-The solver currently **does not perfectly conserve water volume** when a
-fixed boundary level is held or a source is present. In a headless Node check
-(200 steps at a constant target level 5 on the synthetic saddle), the tracked
-`sourceAdded`/`sourceRemoved`/`boundaryOut` do not account for the full
-change in `totalVolume`. The redistribution within a substep
-(`lastInflow == lastOutflow`) is balanced, but the boundary/source fill path
-in `applySource` can add water that is not reflected in the reported source
-totals.
+Mission 002 replaces the prototype's reverse dry-cell transfer/clipping
+with explicit conservative four-neighbour exchange. Water moves from
+the higher free surface towards lower cells, with a weir-style heuristic,
+capped by donor volume, receiver capacity and pairwise equalization.
+Initialization is counted once as `initialVolume`. Subsequent reservoir
+exchange is separately recorded as `sourceAdded` and `sourceRemoved`.
+The residual shown by the UI is:
 
-This is a **prototype accounting discrepancy**, not a data-validity issue, and
-does not make the synthetic demo unsafe to view. It is recorded rather than
-silently fixed here because the mission is to preserve the existing solver and
-document required corrections. Mass conservation including boundary sources is
-a tracked open item for the next stage.
+```text
+water volume - (initial volume + source added - source removed - other boundary out)
+```
 
-## Roadmap (next stage, not yet implemented)
+Other boundary out is retained for compatibility and is zero in this
+scheme: transfer capacity is limited before moving water rather than
+clipping overflow out of existence. Boundary reservoirs can drain on
+falling levels; lake zero-mask cells are excluded from simulated volume
+and their bed acts as a sill. Ocean mode prescribes the domain edge,
+including cells adjoining the zero mask. The v1 mask does **not**
+distinguish no-data holes from water reservoirs; do not use it for
+that until the measured-data format defines the distinction. The
+default reservoir exchange cap is the existing illustrative 0.05 m³/s
+per exposed cell (`buildup: 0` allows unlimited exchange). Terrain
+arrays are defensively copied. A boundary ramp in metres per simulated
+hour uses actual integrated time, not wall-clock time.
 
-- Lake Michigan regional data import from measured elevation/bathymetry
-  (GEBCO, USGS 3DEP, NOAA/UNGS Great Lakes bathymetry), with documented
-  datum, resolution, and provenance.
-- Globe renderer as a second view (low-resolution GEBCO sphere for
-  navigation + selected region extracted into the local solver grid).
-- Browser smoke tests and solver mass-conservation corrections.
+The exchange-speed view is a **proxy**, not a measured or validated
+flow velocity. This is an illustrative grid redistribution model, not
+a momentum-solving or validated flood model. No quantitative accuracy,
+storm-surge prediction, engineering or safety decisions are justified.
+The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
+1e-12 times the cumulative accounted volume for the synthetic tests.
+
+## Roadmap
+
+- [Mission 002 — solver/browser foundation (#4)](https://github.com/meistro57/HiveTerra/issues/4): conservative exchange, water ledger, correct browser boot, rise/playback independence.
+- [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): actual USGS/NOAA/GEBCO data, vertical datum transformations, documented resolution/provenance, no-data handling.
+- [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): low-resolution attributed globe and selected regional solver grid.
+- [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): GPU-driven visually realistic water and carefully labelled scenario controls.
+
+Measured data, globe and GPU renderer are not implemented here.
 
 ## License
 

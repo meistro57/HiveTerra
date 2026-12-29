@@ -9,6 +9,7 @@
   var sim = null;
   var running = false;
   var lastFrame = 0;
+  var frameId = 0;
   var selected = null;
   var offscreen = document.createElement('canvas');
 
@@ -68,14 +69,14 @@
     grid = terrain;
     var target = defaultTarget(terrain);
     var modeValue = mode === 'lake' ? 'lake' : 'ocean';
-    sim = window.HiveTerraSolver.createSimulation(terrain, {
+    sim = window.HiveTerraSolver.createSimulation({ cols: terrain.cols, rows: terrain.rows, cellSize: terrain.cellSize,
+      elevation: terrain.elevation, mask: terrain.inside }, {
       cellSize: terrain.cellSize,
       mode: modeValue,
       targetLevel: target,
       minDepth: 1e-4,
       maxDepth: 400,
       maxDt: 10,
-      maxIterations: 1200,
       maxSubsteps: 20,
       exchange: 0.05,
       buildup: 0.05
@@ -100,34 +101,21 @@
     canvas.height = Math.max(300, Math.round(width * ratio));
   }
 
-  function updateLevel(dt) {
-    if (!sim) return;
-    var target = Number($('targetLevel').value);
-    var risePerHour = Number($('riseRate').value);
-    sim.setTarget(target, $('mode').value);
-    var delta = risePerHour * dt / 3600;
-    var level = sim.sea.level;
-    if (level < target) level = Math.min(target, level + delta);
-    else if (level > target) level = Math.max(target, level - delta);
-    sim.setLevel(level);
-  }
-
-  function simulate(realDt) {
+  function simulate(requestedSeconds) {
     if (!sim) return false;
-    var playback = Number($('playback').value);
-    var requested = Math.min(realDt * playback, 30);
-    return sim.step(requested) > 0;
+    sim.setTarget(Number($('targetLevel').value), $('mode').value);
+    return sim.step(requestedSeconds, Number($('riseRate').value)) > 0;
   }
 
   function loop(now) {
+    frameId = 0;
     if (!running || !sim) return;
-    var realDt = Math.min(0.05, (now - lastFrame) / 1000 || 0);
+    var realDt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000 || 0));
     lastFrame = now;
-    updateLevel(realDt);
-    simulate(realDt);
+    simulate(Math.min(realDt * Number($('playback').value), 30));
     draw();
     refreshReadout();
-    requestAnimationFrame(loop);
+    frameId = requestAnimationFrame(loop);
   }
 
   function maxSpeed() {
@@ -228,6 +216,8 @@
     $('targetReadout').textContent = fmt(sim.sea.targetLevel, 2) + ' m';
     $('levelReadout').textContent = fmt(sim.sea.level, 2) + ' m';
     $('volumeReadout').textContent = fmt(sim.totalVolume(), 0) + ' m3';
+    $('initialReadout').textContent = fmt(s.initialVolume, 0) + ' m3';
+    $('residualReadout').textContent = sim.massBalance().toExponential(2) + ' m3';
     $('addedReadout').textContent = fmt(s.sourceAdded, 0) + ' m3';
     $('removedReadout').textContent = fmt(s.sourceRemoved, 0) + ' m3';
     $('outReadout').textContent = fmt(s.boundaryOut, 0) + ' m3';
@@ -251,15 +241,17 @@
       : 'linear-gradient(90deg, #34302c, #7fa07d, #c6c3a2)';
     box.innerHTML = '<div class="ramp" style="background:' + gradient + '"></div>' +
       '<div class="legend-row"><span>' + low + '</span><span>' + high + '</span></div>' +
-      '<p class="legend-note">' + (mode === 'speed' ? 'Exchange-derived speed (m/s)' : 'Elevation or water depth (m)') + '</p>';
+      '<p class="legend-note">' + (mode === 'speed' ? 'Illustrative exchange-speed proxy (m/s)' : 'Elevation or water depth (m)') + '</p>';
   }
 
   function setRunning(value) {
+    if (frameId) cancelAnimationFrame(frameId);
+    frameId = 0;
     running = value;
     $('toggle').textContent = running ? 'Pause' : 'Run';
     if (running) {
       lastFrame = performance.now();
-      requestAnimationFrame(loop);
+      frameId = requestAnimationFrame(loop);
     }
   }
 
@@ -284,8 +276,7 @@
     $('step').addEventListener('click', function () {
       if (!sim) return;
       setRunning(false);
-      updateLevel(1);
-      sim.step(1);
+      simulate(1);
       draw(); refreshReadout();
     });
     $('reset').addEventListener('click', function () {
