@@ -23,6 +23,21 @@
         </div>
         <button id="retryGlobe" type="button" hidden>Retry</button>
         <div class="atlas-actions">
+          <label class="atlas-mode-label">Layer
+            <select id="globeLayer" aria-label="Earth surface layer">
+              <option value="natural" selected>Natural Earth</option>
+              <option value="elevation">GEBCO Elevation</option>
+              <option value="hybrid">Hybrid blend</option>
+            </select>
+          </label>
+          <label class="atlas-mode-label">Light
+            <select id="globeLighting" aria-label="Orbital solar lighting">
+              <option value="daylight" selected>Daylight</option>
+              <option value="terminator">Terminator</option>
+              <option value="flat">Flat science</option>
+            </select>
+          </label>
+          <button id="globeClouds" type="button" aria-pressed="true" title="Illustrative procedural clouds — not live weather">Clouds</button>
           <label class="atlas-mode-label">Path
             <select id="renderMode" aria-label="Globe rendering path">
               <option value="auto" selected>Auto (WebGL → Canvas2D)</option>
@@ -86,6 +101,7 @@
 </main>
 <script src="globe-core.js"></script>
 <script src="globe-geo.js"></script>
+<script src="globe-imagery.js"></script>
 <script src="globe-render.js"></script>
 <script src="globe.js"></script>
 </body>
