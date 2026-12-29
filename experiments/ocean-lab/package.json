@@ -1,0 +1,20 @@
+{
+  "name": "hiveterra-ocean-lab",
+  "version": "0.1.0",
+  "description": "Experimental WebGPU spectral offshore lab",
+  "scripts": {
+    "build": "esbuild src/main.mjs --bundle --format=esm --minify --legal-comments=eof --loader:.wgsl=text --outfile=../../HiveTerra/ocean-lab/ocean.bundle.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@luma.gl/core": "10.0.0",
+    "@luma.gl/graph": "10.0.0",
+    "@luma.gl/shaders": "10.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "private": true
+}
