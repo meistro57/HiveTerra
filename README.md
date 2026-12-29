@@ -6,7 +6,7 @@ patch** near Illinois Beach on Lake Michigan, alongside the synthetic
 saddle for solver tests. The terrain is immutable. **It is not a validated
 flood forecast, a live water-level observation or engineering-grade model.**
 
-## Status: first measured regional dataset
+## Status: measured region and global navigation atlas
 
 The default 60 × 50 grid covers 1.2 km × 1 km at 20 m spacing, derived
 from the NOAA/USACE 2012 coastal DEM (InPort 64447). Of 3,000 cells, 2,995
@@ -16,12 +16,23 @@ reference is the 176 m Lake Michigan chart low-water datum, not today's
 observed lake surface. See [source metadata, reproducible import, data
 limitations and datum review](docs/lake-michigan-data.md).
 
+The **Earth globe** is a separate navigation atlas with 259,200 actual
+GEBCO 2025 sampled elevation values, a lightweight WebGL renderer and
+Canvas2D fallback. Orbit/zoom and select coordinates; focus Illinois Beach
+to launch the independently sourced regional simulation. See
+[globe data, attribution and reproduction](docs/globe-data.md).
+The globe is not a global inundation model.
+
 The separate `HiveTerra/data/synthetic-saddle.json` fixture is explicitly
 synthetic; never confuse it with measured Earth data.
 
 ## Layout
 
-- `HiveTerra/index.html` — UI and controls
+- `HiveTerra/index.html` — regional UI and controls
+- `HiveTerra/globe.html` — interactive Earth atlas
+- `HiveTerra/globe-core.js`, `globe-render.js`, `globe.js` — data, sphere geometry, rendering and interaction
+- `HiveTerra/data/globe/` — pinned GEBCO-derived 0.5° navigation data
+- `scripts/import_gebco_globe.py` — reproducible bounded global sample import
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — rendering, controls, terrain import, run loop
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
@@ -42,7 +53,7 @@ bare `file://` load will not work):
 ```sh
 cd HiveTerra
 python3 -m http.server 8000
-# open http://localhost:8000
+# open http://localhost:8000 (regional) or http://localhost:8000/globe.html
 ```
 
 Select the measured Lake Michigan preset (default) or the synthetic test
@@ -66,6 +77,7 @@ node --test tests/*.test.cjs
 # Optional real browser: pip install playwright; install Chromium separately
 # or set CHROMIUM_BIN to your existing executable.
 python3 tests/browser_smoke.py
+python3 tests/globe_browser_smoke.py
 ```
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
@@ -113,11 +125,12 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 
 - [Mission 002 — solver/browser foundation (#4)](https://github.com/meistro57/HiveTerra/issues/4): conservative exchange, water ledger, correct browser boot, rise/playback independence.
 - [Mission 003 — Lake Michigan measured terrain (#5)](https://github.com/meistro57/HiveTerra/issues/5): first NOAA/USACE historical shoreline subset and datum-safe v2/import pipeline. USGS and GEBCO remain separate sources for future validated transformations and globe work.
-- [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): low-resolution attributed globe and selected regional solver grid.
+- [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): pinned GEBCO-data globe, spherical WebGL/Canvas rendering, geographic picking and explicit Illinois Beach handoff.
 - [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): GPU-driven visually realistic water and carefully labelled scenario controls.
 
-The globe and cinematic GPU renderer are not implemented here; neither is
-a lake-wide multi-source mosaic or live observed water level.
+The cinematic GPU **water** renderer is not implemented here; neither is
+a lake-wide multi-source mosaic, live observed water level or wave model.
+[Future wave-tank research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate numerical-model investigation.
 
 ## License
 

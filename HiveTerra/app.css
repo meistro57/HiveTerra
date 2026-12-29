@@ -42,3 +42,7 @@ code { color: var(--accent); }
 #provenanceReadout { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 #sourceLink { color: var(--accent); font-size: 13px; }
 #readout dd { overflow-wrap: anywhere; }
+
+.regional-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.globe-link { display:inline-block; color:#d7f8ff; background:var(--panel-2); border:1px solid var(--line); border-radius:7px; padding:9px 13px; text-decoration:none; }
+.globe-link:hover,.globe-link:focus-visible { border-color:var(--accent); }

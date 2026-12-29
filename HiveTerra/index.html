@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
-  <h1>HiveTerra</h1>
+  <div class="regional-header"><h1>HiveTerra</h1><nav aria-label="HiveTerra views"><a class="globe-link" href="globe.html">Explore Earth globe</a></nav></div>
   <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels, not a validated flood forecast.</p>
 </header>
 <main>
@@ -85,8 +85,8 @@
       <li>Great Lakes bathymetry: use an official NOAA or USGS Great Lakes bathymetric survey where one covers the area; convert depths to metres relative to the documented lake datum.</li>
       <li>Clip and resample to a manageable regional grid, label the units and vertical datum, and import that JSON here. Terrain is never edited by the water solver.</li>
     </ol>
-    <h2>Globe integration (next step)</h2>
-    <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. A globe is planned as a second view: a low-resolution global GEBCO grid as a textured sphere for navigation, with a selected region such as Lake Michigan extracted into the local solver grid. The globe is not implemented here, and no Earth geometry is fabricated.</p>
+    <h2>Earth atlas</h2>
+    <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. <a class="globe-link" href="globe.html">Open the GEBCO Earth globe</a>. This coarse navigation view links to the independent Lake Michigan grid, not a global flood simulation. Other regions do not yet have local grids.</p>
   </section>
 </main>
 <script src="solver.js"></script>

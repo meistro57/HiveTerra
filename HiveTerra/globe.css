@@ -1,0 +1,30 @@
+.atlas-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.atlas-subtitle{margin:0;color:var(--muted)}
+.atlas-nav{display:flex;gap:5px;flex-wrap:wrap;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.atlas-nav a{color:var(--muted);padding:7px 11px;text-decoration:none;border-radius:5px}
+.atlas-nav a[aria-current="page"]{background:var(--panel-2);color:var(--ink)}
+.atlas-workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:10px}
+.atlas-viewport,.atlas-sidebar{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.atlas-toolbar,.atlas-footer{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 13px;color:var(--muted);font-size:13px}
+.atlas-actions{display:flex;gap:5px;flex-wrap:wrap}
+.atlas-actions button{min-height:36px}
+#globeStage{position:relative;width:100%;height:clamp(300px,65vh,660px);background:#070f1b;overflow:hidden;touch-action:none;cursor:grab}
+#globeStage:active{cursor:grabbing}
+#globeStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#globeStage canvas[hidden]{display:none}
+#globeMarkers{pointer-events:none}
+#globeLoading{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--muted);text-align:center}
+#globeLoading[hidden]{display:none}
+.atlas-legend{display:flex;gap:9px;align-items:center;padding:0 13px 12px;font-size:12px;color:var(--muted)}
+.atlas-legend div{flex:1;height:11px;border-radius:5px;background:linear-gradient(90deg,#071636,#1d6f98,#5fc1bb,#4c8b59,#a49d68,#a48063,#f4f3e7)}
+.atlas-sidebar{padding:15px;align-self:start}
+.atlas-sidebar h2{margin-top:16px}
+.atlas-sidebar h2:first-child{margin-top:0}
+.atlas-sidebar p{margin:8px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.atlas-sidebar a{color:var(--accent)}
+.atlas-region{padding:12px;margin:18px 0;border:1px solid #356277;border-radius:8px;background:#142b38}
+.atlas-region button,.region-launch{display:block;width:100%;text-align:center;margin-top:7px;border-radius:6px;padding:9px}
+.atlas-sidebar .region-launch{background:#60d3e8;color:#0b232b;text-decoration:none;font-weight:650}
+.atlas-caveat{font-size:12px!important}
+@media(max-width:850px){.atlas-workspace{grid-template-columns:1fr} #globeStage{height:clamp(300px,55vh,520px)}}
+@media(max-width:450px){.atlas-main{padding:0 10px 20px}.atlas-header{padding:12px 10px}.atlas-toolbar,.atlas-footer{padding:8px}.atlas-toolbar{align-items:flex-start}.atlas-actions button{font-size:12px}}

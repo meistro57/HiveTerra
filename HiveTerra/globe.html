@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HiveTerra — Earth Atlas</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="globe.css">
+</head>
+<body>
+<header class="atlas-header">
+  <div><h1>HiveTerra</h1><p class="atlas-subtitle">Earth atlas</p></div>
+  <nav class="atlas-nav" aria-label="HiveTerra views"><a href="index.html">Regional simulation</a><a href="globe.html" aria-current="page">Earth globe</a></nav>
+</header>
+<main class="atlas-main">
+  <section class="atlas-workspace" aria-label="Earth globe and region explorer">
+    <div class="atlas-viewport">
+      <div class="atlas-toolbar">
+        <span id="rendererStatus" role="status">Loading globe data…</span><button id="retryGlobe" type="button" hidden>Retry</button>
+        <div class="atlas-actions"><button id="zoomOut" type="button" aria-label="Zoom out">−</button><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="resetView" type="button">Reset view</button><button id="selectCenter" type="button">Select centre</button></div>
+      </div>
+      <div id="globeStage" tabindex="0" role="group" aria-label="Interactive Earth sphere. Drag to orbit, pinch or scroll to zoom, click to select. Keyboard arrows orbit, plus or minus zoom.">
+        <canvas id="globeGPU" aria-hidden="true" hidden></canvas>
+        <canvas id="globeCPU" aria-hidden="true" hidden></canvas>
+        <canvas id="globeMarkers" aria-hidden="true"></canvas>
+        <div id="globeLoading" role="status">Loading the GEBCO global elevation samples…</div>
+      </div>
+      <div class="atlas-footer"><span id="centerReadout">Centre —</span><span id="zoomReadout">1×</span><span>Drag to orbit · scroll or pinch to zoom</span></div>
+      <div class="atlas-legend" aria-label="Illustrative elevation colours"><span>Deep ocean</span><div></div><span>High terrain</span></div>
+    </div>
+    <aside class="atlas-sidebar">
+      <h2>Selected location</h2>
+      <p id="selectionReadout" aria-live="polite">Select a point on the globe.</p>
+      <dl><dt>Globe sample</dt><dd id="elevationReadout">—</dd><dt>Resolution</dt><dd>0.5° point samples</dd></dl>
+      <p id="regionStatus">Only available regional datasets can launch a simulation.</p>
+      <div class="atlas-region">
+        <h2>Available simulation</h2>
+        <strong>Illinois Beach — Lake Michigan</strong>
+        <p>Historical NOAA / USACE terrain · 20 m cells · IGLD85 chart datum</p>
+        <button id="focusRegion" type="button">Locate on globe</button>
+        <a id="openRegion" class="region-launch" href="index.html?terrain=lake">Open regional simulation</a>
+      </div>
+      <h2>Global elevation data</h2>
+      <p id="globalProvenance">GEBCO 2025, ice-surface version. A coarse terrain model, not a global flood or wave simulation.</p>
+      <a href="https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid" target="_blank" rel="noopener noreferrer">GEBCO source and terms</a>
+      <p class="atlas-caveat">Global heights use an assumed mean-sea-level reference; they are not comparable directly to Lake Michigan's IGLD85 levels. Colours and relief are illustrative. No use for navigation or safety decisions.</p>
+    </aside>
+  </section>
+</main>
+<script src="globe-core.js"></script>
+<script src="globe-render.js"></script>
+<script src="globe.js"></script>
+</body>
+</html>
