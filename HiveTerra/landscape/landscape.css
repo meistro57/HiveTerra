@@ -217,7 +217,7 @@ input[type=range], select { width: 100%; min-width: 0; accent-color: #b7cf8b; ma
 .chip-row { margin-bottom: 11px; }
 .chip-row button { flex: 1 1 auto; padding: 7px 9px; font-size: 11.5px; }
 
-button, select {
+button, select, .tool-link {
   font: inherit;
   font-size: 12px;
   color: #e4f1eb;
@@ -226,9 +226,12 @@ button, select {
   border-radius: 7px;
   padding: 8px 12px;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
   transition: background-color .15s ease, border-color .15s ease;
 }
-button:hover, select:hover { background: #2d555b; }
+button:hover, select:hover, .tool-link:hover { background: #2d555b; text-decoration: none; }
 button[aria-pressed="true"]:not(.primary) {
   background: rgba(212, 220, 158, 0.24);
   border-color: #c5d69b;

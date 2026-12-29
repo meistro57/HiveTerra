@@ -11,7 +11,7 @@
 <body data-backend="starting" data-quality="balanced">
 <header>
   <div class="brand"><a href="../index.html">HIVETERRA</a><span class="pipe"></span><span>Shoreline observatory</span></div>
-  <nav aria-label="Other HiveTerra views"><a href="../globe.html">Earth atlas</a><a href="../index.html">Flow map</a><a href="../ocean-lab/">Offshore lab</a></nav>
+  <nav aria-label="Other HiveTerra views"><a id="navAtlas" href="../globe.html">Earth atlas</a><a href="../index.html">Flow map</a><a href="../ocean-lab/">Offshore lab</a></nav>
 </header>
 <main>
 <section id="viewport" aria-label="Interactive survey terrain">
@@ -40,6 +40,7 @@
         <button type="button" data-preset="topdown" aria-pressed="false">Plan</button>
       </div>
       <button id="bathymetry" type="button" aria-pressed="false">Reveal lakebed</button>
+      <a id="returnGlobe" class="tool-link" href="../globe.html?return=lake&amp;from=landscape&amp;lat=42.430610&amp;lon=-87.802362&amp;zoom=4.20">← Earth atlas</a>
       <button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button>
       <button id="capture" type="button">Capture PNG</button>
     </div>
