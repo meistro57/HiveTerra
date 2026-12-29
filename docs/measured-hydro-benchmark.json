@@ -1,0 +1,175 @@
+{
+  "format": "hiveterra-measured-hydro-benchmark-v1",
+  "syntheticEducationalOnly": true,
+  "grid": {
+    "tileId": "il-beach-0-0",
+    "cols": 60,
+    "rows": 50,
+    "cellSize": 20,
+    "bounds": [
+      433400,
+      4697400,
+      434600,
+      4698400
+    ],
+    "verticalDatum": "EPSG:5609",
+    "horizontalCRS": "EPSG:6345",
+    "verticalMapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+    "counts": {
+      "totalCells": 3000,
+      "activeCells": 2895,
+      "reservoirCells": 100,
+      "noDataCells": 5,
+      "validCells": 2995
+    },
+    "checksums": {
+      "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+      "fileBytes": 63044,
+      "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+      "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "verified": true
+    }
+  },
+  "stillWater": {
+    "openReservoir": {
+      "elapsed": 119.99999999999984,
+      "residual": 0,
+      "maxMomentum": 7.320533068622126e-15,
+      "maxSurfaceError": 0,
+      "wetCells": 1704,
+      "boundaryIn": 7.432483033067367e-11,
+      "boundaryOut": 5.578394499293405e-11,
+      "minDepth": 0
+    },
+    "closedReference": {
+      "elapsed": 119.9999999999999,
+      "residual": 0,
+      "maxMomentum": 9.145462165349727e-15,
+      "wetCells": 1704,
+      "boundaryIn": 0,
+      "boundaryOut": 0,
+      "minDepth": 0,
+      "volumeEqualsInitial": true
+    },
+    "isolatedBelowLevelPocketDepth": 0
+  },
+  "controlledRise": {
+    "elapsed": 1799.9999999999995,
+    "targetLevelIgld85": 176.3,
+    "prescribedReservoirLevelIgld85": 176.3,
+    "initialWetCells": 1704,
+    "wetCells": 1719,
+    "wetDelta": 15,
+    "initialVolume": 2746323.681640625,
+    "volume": 2941307.618330195,
+    "boundaryIn": 194983.93668956973,
+    "boundaryOut": 0,
+    "residual": 4.656612873077393e-10,
+    "minDepth": 0,
+    "peakSpeed": 0.09312220443720956,
+    "lastDt": 0.18169617286077178,
+    "lastCfl": 0.06948304461490769,
+    "cflLimit": 0.45,
+    "noDataWetCells": 0,
+    "roundoffClipped": 0,
+    "unstable": false,
+    "nodeMs": 251
+  },
+  "controlledFall": {
+    "elapsed": 1800,
+    "targetLevelIgld85": 175.7,
+    "prescribedReservoirLevelIgld85": 175.7,
+    "initialWetCells": 1704,
+    "wetCells": 1698,
+    "wetDelta": -6,
+    "initialVolume": 2746323.681640625,
+    "volume": 2553554.8601798927,
+    "boundaryIn": 0,
+    "boundaryOut": 192768.8214607305,
+    "residual": -1.862645149230957e-9,
+    "minDepth": 0,
+    "peakSpeed": 0.17845403370058882,
+    "noDataWetCells": 0,
+    "roundoffClipped": 0,
+    "unstable": false
+  },
+  "flags": [
+    {
+      "code": "BOUNDED_SUBSTEP_CLAMP",
+      "severity": "warning",
+      "message": "Requested step hit the bounded maxSubsteps limit; integrated time was clamped honestly."
+    },
+    {
+      "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+      "severity": "info",
+      "message": "50 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+    },
+    {
+      "code": "CLOSED_LAND_WALLS",
+      "severity": "info",
+      "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+    }
+  ],
+  "snapshotContract": {
+    "format": "hiveterra-hydro-snapshot-v1",
+    "elapsedSimSeconds": 1799.9999999999995,
+    "arrayLength": 3000,
+    "noDataBedNull": 5,
+    "wetMaskCount": 1719,
+    "provenanceIncluded": true
+  },
+  "syntheticReference33": {
+    "flatStill": {
+      "elapsed": 2.000000000000001,
+      "residual": -2.9976021664879227e-15,
+      "maxMomentum": 1.2742900859553116e-15,
+      "volume": 0.999999999999997,
+      "minDepth": 1
+    },
+    "standingWaveConvergence": [
+      {
+        "nx": 32,
+        "l2": 0.00009946401355726365,
+        "residual": 4.440892098500626e-16
+      },
+      {
+        "nx": 64,
+        "l2": 0.00005449921684520252,
+        "residual": -2.220446049250313e-16
+      },
+      {
+        "nx": 128,
+        "l2": 0.000028600846117596205,
+        "residual": -8.881784197001252e-16
+      }
+    ],
+    "standingWaveOrders": [
+      0.8679391492506635,
+      0.9301776706539817
+    ]
+  },
+  "existingSolverQualitativeComparison": {
+    "stillWater": {
+      "shallowWetCells": 1704,
+      "existingSolverWetCells": 1704,
+      "shallowVolume": 2746323.681640625,
+      "existingSolverVolume": 2746323.681640625,
+      "volumeDifference": 0
+    },
+    "riseTo176_3At1800s": {
+      "shallowWetCells": 1719,
+      "existingSolverWetCells": 1704,
+      "existingSolverVolume": 2750823.6797332764,
+      "existingSolverResidual": -4.6566128730773926e-9,
+      "note": "Qualitative direction only: existing redistribution solver uses conservative face exchange with capped source cells; shallow-water uses hydrostatic depth-averaged momentum and reservoir-face HLL flux. Differences in equations/boundaries are expected; not real-world validation.",
+      "shallowVolume": 2941307.618330195,
+      "shallowBoundaryIn": 194983.93668956973
+    }
+  },
+  "bounds": {
+    "maxCells": 32768,
+    "measuredCells": 3000,
+    "note": "Bounded CPU-first prototype; measured survey uses actual fixed 20 m cells; refinement evidence from synthetic #33 reference; no GPU acceleration."
+  }
+}

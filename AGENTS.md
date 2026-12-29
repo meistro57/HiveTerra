@@ -72,6 +72,12 @@ python3 scripts/import_coastal_tiles.py --remote --confirm-datum EPSG:5609 \
   error codes. Never edits solver or renderer state.
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled regional
   manifest provenance/coverage/checksum/seam view (links from index nav).
+- `HiveTerra/hydro-terrain.js`, `HiveTerra/measured-hydro-lab/` — Mission 019
+  verified 20 m survey adapter (file/subset checksums, IGLD85 local reference
+  mapping, active/no-data/reservoir semantics, connected initial water,
+  conservative reservoir boundary ledger, snapshot contract) and isolated
+  measured-terrain lab. Research demonstration only; do not replace the
+  production solver or treat hypothetical levels as forecasts.
 - `HiveTerra/hydro-core.js`, `HiveTerra/hydro-lab/` — Mission 018 isolated
   experimental 2D shallow-water finite-volume core and standalone synthetic
   tank diagnostic page (CPU-first, not integrated into production; synthetic

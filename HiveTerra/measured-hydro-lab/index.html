@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111d">
+<link rel="icon" href="data:,">
+<title>HiveTerra | Measured-terrain hydrodynamics lab</title>
+<link rel="stylesheet" href="measured-hydro-lab.css">
+</head>
+<body data-ready="false">
+<header>
+  <div class="topline">
+    <div><span class="eyebrow">Mission 019 · isolated measured-terrain research prototype</span><h1>Measured-Terrain Hydrodynamics</h1></div>
+    <nav aria-label="HiveTerra views"><a href="../index.html">Flow map</a><a href="../globe.html">Earth atlas</a><a href="../hydro-lab/">Synthetic tank lab</a><a href="../regions.html">Regions</a></nav>
+  </div>
+  <p class="warning" id="status" role="status">Loading verified Illinois Beach 20 m survey…</p>
+  <p class="note">Historical 2012 NOAA/USACE survey-derived 20 m grid coupled to the CPU shallow-water reference prototype (explicit mass and momentum, well-balanced hydrostatic reconstruction + HLL flux, wetting/drying, conservative reservoir flux ledger). <strong>Research demonstration only:</strong> not current conditions, not local flood-hazard prediction, not a forecast, engineering or safety tool. Lake Michigan chart datum (IGLD85, 176 m) is not global mean sea level; no sea-level conversion is performed. The production solver, terrain data, renderer and cockpit remain untouched.</p>
+</header>
+
+<main>
+  <section class="stage-panel">
+    <div id="canvasWrap" class="canvas-wrap"><canvas id="tankCanvas" aria-label="Measured-terrain evolving water depth, surface elevation and computed velocity diagnostic"></canvas></div>
+    <div class="legend">
+      <span><i class="sw wet"></i>Wet active survey cell</span>
+      <span><i class="sw dry"></i>Dry active terrain</span>
+      <span><i class="sw nodata"></i>No-data blocked (never interpolated)</span>
+      <span><i class="sw res"></i>Prescribed offshore reservoir boundary</span>
+      <span><i class="sw wall"></i>Closed land/domain wall</span>
+      <span><i class="sw vector"></i>Actual computed velocity (hu/h, hv/h), wet active cells only</span>
+    </div>
+    <p id="tileInfo" class="note"></p>
+    <p id="snapshotReadout" class="note"></p>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>Measured survey &amp; hypothetical scenario</h2>
+      <label>Verified 20 m survey tile
+        <select id="tile">
+          <option value="il-beach-0-0" selected>Illinois Beach — Lake Michigan (il-beach-0-0)</option>
+          <option value="il-beach-0-1">Illinois Beach North / Zion Shore (il-beach-0-1)</option>
+        </select>
+      </label>
+      <label>Educational water-level scenario
+        <select id="scenario">
+          <option value="hold">Still-water hold at 176.0 m chart datum</option>
+          <option value="rise" selected>Hypothetical gradual rise (+0.3 m)</option>
+          <option value="fall">Hypothetical gradual fall (-0.3 m)</option>
+          <option value="custom">Custom target / rate</option>
+        </select>
+      </label>
+      <label>Boundary condition
+        <select id="boundaryMode">
+          <option value="reservoir" selected>Offshore reservoir prescribed level (open, flux-accounted)</option>
+          <option value="closed">Closed-domain reference (no boundary exchange)</option>
+        </select>
+      </label>
+      <label>Hypothetical target level <output id="targetValue">176.30</output> m IGLD85
+        <input id="targetLevel" type="range" min="175.5" max="176.5" step="0.05" value="176.3">
+      </label>
+      <label>Rise / fall rate <output id="rateValue">0.60</output> m / sim h
+        <input id="riseRate" type="range" min="0" max="2" step="0.05" value="0.6">
+      </label>
+      <label>Playback speed (sim s per real s; independent of CFL dt)
+        <select id="playback">
+          <option value="1">1×</option>
+          <option value="10">10×</option>
+          <option value="60">60×</option>
+          <option value="300" selected>300×</option>
+          <option value="1200">1,200×</option>
+        </select>
+      </label>
+      <label>Diagnostic view
+        <select id="view">
+          <option value="depth" selected>Water depth</option>
+          <option value="surface">Surface elevation (bed + depth)</option>
+          <option value="momentum">Computed speed / momentum</option>
+        </select>
+      </label>
+      <label class="check"><input id="vectors" type="checkbox" checked> Show actual computed velocity vectors</label>
+      <div class="actions">
+        <button id="toggle" type="button">Pause</button>
+        <button id="step" type="button">Step 60 sim s</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p id="vectorReadout" class="note"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Live diagnostics</h2>
+      <dl>
+        <dt>Simulated time</dt><dd id="elapsedReadout">0 s</dd>
+        <dt>Initial hypothetical level</dt><dd id="initialReadout">—</dd>
+        <dt>Target level</dt><dd id="targetReadout">—</dd>
+        <dt>Prescribed reservoir level</dt><dd id="reservoirLevelReadout">—</dd>
+        <dt>Actual wet-cell surface range</dt><dd id="actualSurfaceReadout">—</dd>
+        <dt>Playback</dt><dd id="playbackReadout">—</dd>
+        <dt>Numerical timestep / CFL</dt><dd id="dtReadout">—</dd>
+        <dt>Volume ledger</dt><dd id="volumeReadout">—</dd>
+        <dt>Boundary / source ledger</dt><dd id="ledgerReadout">—</dd>
+        <dt>Minimum depth</dt><dd id="minDepthReadout">—</dd>
+        <dt>Peak speed</dt><dd id="peakSpeedReadout">—</dd>
+        <dt>Wet area</dt><dd id="wetReadout">—</dd>
+        <dt>Numerical flags</dt><dd id="flagsReadout">—</dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Survey provenance &amp; limits</h2>
+      <dl>
+        <dt>Coverage</dt><dd id="coverageReadout">—</dd>
+        <dt>Checksums</dt><dd id="checksumReadout">—</dd>
+        <dt>Vertical reference</dt><dd id="verticalReadout">—</dd>
+        <dt>Source metadata</dt><dd id="provenanceReadout">—</dd>
+        <dt>Limitations</dt><dd id="limitationsReadout">—</dd>
+      </dl>
+    </section>
+  </aside>
+</main>
+<script src="../hydro-core.js"></script>
+<script src="../hydro-terrain.js"></script>
+<script src="measured-hydro-lab.js"></script>
+</body>
+</html>
