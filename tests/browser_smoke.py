@@ -32,6 +32,11 @@ def main():
                     dialog.dismiss()
                 page.on("dialog", on_dialog)
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
+                page.wait_for_function("document.querySelector('#projectReadout').textContent.includes('Illinois Beach')")
+                assert page.locator("#mode").is_disabled()
+                assert page.locator("#targetLevel").input_value() == "176"
+                assert "IGLD85" in page.locator("#provenanceReadout").inner_text()
+                page.locator("#terrainPreset").select_option("synthetic")
                 page.wait_for_function("document.querySelector('#projectReadout').textContent.includes('Synthetic saddle demo')")
                 assert page.locator("#volumeReadout").inner_text() != "0 m3", "initial water was not drawn/loaded"
                 page.locator("#step").click()
