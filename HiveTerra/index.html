@@ -114,7 +114,7 @@
         <h3>Scenario &amp; dynamics</h3>
         <div class="field-grid">
           <label>Terrain dataset
-            <select id="terrainPreset"><option value="lake">Illinois Beach — Lake Michigan</option><option value="synthetic">Synthetic saddle</option><option value="custom" disabled>Imported terrain</option></select>
+            <select id="terrainPreset"><option value="lake">Illinois Beach — Lake Michigan</option><option value="lake-north">Illinois Beach North (Zion Shore) — 20 m tile</option><option value="synthetic">Synthetic saddle</option><option value="custom" disabled>Imported terrain</option></select>
           </label>
           <label>Boundary mode
             <select id="mode">
@@ -166,6 +166,7 @@
         <h3>Datum &amp; provenance</h3>
         <p id="dataNotice" class="warning">Loading terrain. Hypothetical water levels and illustrative cinematic shading, not a validated flood forecast.</p>
         <p id="provenanceReadout"></p>
+        <p id="tileCoverageReadout"></p>
         <a id="sourceLink" hidden target="_blank" rel="noopener noreferrer">Official NOAA / USACE metadata</a>
       </section>
 
@@ -197,6 +198,7 @@
         <div class="docs-body">
           <p><strong>Measured v2 grid:</strong> projected metres (<code>EPSG:6345</code>), absolute IGLD85 elevations (<code>EPSG:5609</code>), explicit no-data (0), simulation (1) and prescribed reservoir (2). The 176 m chart datum is not a live lake observation. Terrain is immutable and no-data gaps are never smoothed or interpolated.</p>
           <p><strong>Hypothetical presets:</strong> Storm surge (+0.5 m) illustrates short-period Great Lakes wind/seiche/meteotsunami fluctuations; ice-melt (+0.8 m) applies the IPCC AR6 SSP5-8.5 2100 global mean sea-level median — <strong>global sea-level rise is not a Great Lakes lake-level projection</strong>. Not a validated flood forecast or engineering tool.</p>
+          <p><strong>Tiled coastal ingestion &amp; datum boundaries (Mission 007):</strong> The Illinois Beach corridor manifest (<code>data/coastal-tiles/manifest.json</code>) registers the 20 m Illinois Beach South fixture alongside the adjacent verified 20 m Illinois Beach North (Zion Shore) tile from NOAA/USACE 2012 InPort 64447 (<code>EPSG:6345</code> / <code>EPSG:5609</code> IGLD85). Coarse 40 m LOD 1 files are strictly render previews; water redistribution always runs on LOD 0 (20 m) grids, no-data cells stay uninterpolated, and southern Wisconsin gaps are documented rather than mixing NAVD88 land DEMs. <a href="regions.html">Open tiled region coverage</a>.</p>
           <p><strong>Legacy v1 import:</strong> JSON with <code>format</code>, <code>name</code>, <code>units</code> (<code>m</code>), <code>verticalDatum</code>, <code>cellSize</code>, <code>cols</code>, <code>rows</code>, <code>elevation</code>, and optional <code>mask</code>.</p>
         </div>
       </details>
@@ -235,6 +237,7 @@
 <script src="globe-render.js"></script>
 <script src="solver.js"></script>
 <script src="terrain.js"></script>
+<script src="tiles.js"></script>
 <script src="water-render.js"></script>
 <script src="app.js"></script>
 <script src="observatory.js"></script>

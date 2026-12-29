@@ -514,7 +514,7 @@ body.observatory-cockpit main.cockpit-stage {
 }
 .field-grid input[type="range"] { width: 100%; accent-color: var(--accent); padding: 0; }
 .field-grid select, .field-grid input[type="file"] { width: 100%; font-size: 12px; }
-#provenanceReadout, #cellReadout { font-size: 12px; color: var(--muted); margin: 6px 0; overflow-wrap: anywhere; }
+#provenanceReadout, #tileCoverageReadout, #cellReadout { font-size: 12px; color: var(--muted); margin: 6px 0; overflow-wrap: anywhere; }
 #sourceLink { color: var(--accent); font-size: 12px; }
 .docs-fold summary {
   cursor: pointer;
