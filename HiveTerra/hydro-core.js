@@ -176,11 +176,52 @@
     var wetTolerance = input.wetTolerance === undefined ? dryTolerance : finite(input.wetTolerance, 'wetTolerance');
     if (wetTolerance < 0 || wetTolerance > 1) throw new Error('wetTolerance must be within [0, 1]');
 
+    var activeMask = new Uint8Array(n);
+    var activeCount = 0;
+    var reservoirMask = new Uint8Array(n);
+    var reservoirCount = 0;
+    if (input.activeMask !== undefined) {
+      arrayLike(input.activeMask, n, 'activeMask');
+      for (var ai = 0; ai < n; ai++) {
+        var av = input.activeMask[ai];
+        if (av !== 0 && av !== 1) throw new Error('activeMask entries must be 0 or 1');
+        activeMask[ai] = av ? 1 : 0;
+        activeCount += av ? 1 : 0;
+      }
+      if (activeCount === 0) throw new Error('At least one active evolving cell is required');
+    } else {
+      activeMask.fill(1);
+      activeCount = n;
+    }
+    if (input.reservoirMask !== undefined) {
+      arrayLike(input.reservoirMask, n, 'reservoirMask');
+      for (var ri = 0; ri < n; ri++) {
+        var rv = input.reservoirMask[ri];
+        if (rv !== 0 && rv !== 1) throw new Error('reservoirMask entries must be 0 or 1');
+        if (rv) {
+          if (activeMask[ri]) throw new Error('Reservoir cells must be separate from active evolving cells (cell ' + ri + ')');
+          reservoirMask[ri] = 1;
+          reservoirCount++;
+        }
+      }
+    }
+    var reservoirLevel = input.reservoirLevel;
+    if (reservoirCount > 0) {
+      if (typeof reservoirLevel === 'number') {
+        finite(reservoirLevel, 'reservoirLevel');
+      } else if (typeof reservoirLevel !== 'function') {
+        throw new Error('reservoirLevel is required for prescribed reservoir cells (number or function(time))');
+      }
+    }
+
     var b = copyArray(input.b, n, 'b');
     var initialH = copyArray(input.h, n, 'h');
     var initialHu = copyArray(input.hu || new Float64Array(n), n, 'hu');
     var initialHv = copyArray(input.hv || new Float64Array(n), n, 'hv');
     for (var i = 0; i < n; i++) {
+      if (!activeMask[i] && (initialH[i] !== 0 || initialHu[i] !== 0 || initialHv[i] !== 0)) {
+        throw new Error('Inactive cells must have zero depth and momentum (cell ' + i + ')');
+      }
       if (initialH[i] < 0) throw new Error('Depth must be nonnegative (h[' + i + ']=' + initialH[i] + ')');
       if (initialH[i] === 0 && (initialHu[i] !== 0 || initialHv[i] !== 0)) {
         throw new Error('Zero-depth cells must have zero momentum (cell ' + i + ')');
@@ -221,17 +262,19 @@
     var initialVolume = volumeOf(initialH);
     var sourceAdded = 0;
     var sourceRemoved = 0;
+    var boundaryIn = 0;
     var boundaryOut = 0;
 
     function volumeOf(arr) {
       var sum = 0;
-      for (var k = 0; k < n; k++) sum += arr[k];
+      for (var k = 0; k < n; k++) if (activeMask[k]) sum += arr[k];
       return sum * area;
     }
 
     function computeMaxWaveSpeed() {
       var maxSpeed = 0;
       for (var k = 0; k < n; k++) {
+        if (!activeMask[k]) continue;
         var depth = H[k];
         if (depth <= 0) continue;
         var u = HU[k] / depth;
@@ -250,89 +293,157 @@
       throw new Error(message);
     }
 
+    function prescribedLevelAt(time) {
+      if (reservoirCount === 0) return 0;
+      var value = typeof reservoirLevel === 'function' ? reservoirLevel(time) : reservoirLevel;
+      if (typeof value !== 'number' || !Number.isFinite(value)) fail('Prescribed reservoir level must be finite');
+      return value;
+    }
+
     function substep(dt) {
-      var i, j, idx, idxL, idxR, idxS, idxN;
-      var hL, hR, uL, vL, uR, vR, bL, bR, bstar, hLs, hRs;
-      var out;
-      var g = input.g === undefined ? G : input.g;
+      var i, j, idx, idxL, idxR, idxS, idxN, f;
+      var hL, hR, uL, vL, uR, vR, bL, bR, bstar, hLs, hRs, out;
+      var etaRes = reservoirCount > 0 ? prescribedLevelAt(stats.elapsed) : 0;
+      var leftActive, rightActive, belowActive, aboveActive;
 
       // X faces: face index j*(nx+1)+i, i=0..nx.
       for (j = 0; j < ny; j++) {
         for (i = 0; i <= nx; i++) {
-          var f = j * (nx + 1) + i;
-          if (i === 0) {
-            idx = j * nx;
-            faceXH[f] = 0;
-            faceXHu[f] = 0.5 * g * H[idx] * H[idx];
-            faceXHv[f] = 0;
-            hXL[idx] = H[idx];
-          } else if (i === nx) {
-            idx = j * nx + nx - 1;
-            faceXH[f] = 0;
-            faceXHu[f] = 0.5 * g * H[idx] * H[idx];
-            faceXHv[f] = 0;
-            hXR[idx] = H[idx];
-          } else {
-            idxL = j * nx + i - 1;
-            idxR = idxL + 1;
-            hL = H[idxL]; hR = H[idxR];
-            bL = b[idxL]; bR = b[idxR];
+          f = j * (nx + 1) + i;
+          var hasL = i > 0, hasR = i < nx;
+          var lIdx = hasL ? j * nx + i - 1 : -1;
+          var rIdx = hasR ? j * nx + i : -1;
+          leftActive = hasL && activeMask[lIdx] === 1;
+          rightActive = hasR && activeMask[rIdx] === 1;
+          if (leftActive && rightActive) {
+            hL = H[lIdx]; hR = H[rIdx];
+            bL = b[lIdx]; bR = b[rIdx];
             bstar = bL > bR ? bL : bR;
-            hLs = hL + bL - bstar;
-            if (hLs < 0) hLs = 0;
-            hRs = hR + bR - bstar;
-            if (hRs < 0) hRs = 0;
-            hXR[idxL] = hLs;
-            hXL[idxR] = hRs;
-            if (hL > EPS_H) { uL = HU[idxL] / hL; vL = HV[idxL] / hL; } else { uL = 0; vL = 0; }
-            if (hR > EPS_H) { uR = HU[idxR] / hR; vR = HV[idxR] / hR; } else { uR = 0; vR = 0; }
+            hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+            hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+            hXR[lIdx] = hLs;
+            hXL[rIdx] = hRs;
+            if (hL > EPS_H) { uL = HU[lIdx] / hL; vL = HV[lIdx] / hL; } else { uL = 0; vL = 0; }
+            if (hR > EPS_H) { uR = HU[rIdx] / hR; vR = HV[rIdx] / hR; } else { uR = 0; vR = 0; }
             if (hLs <= 0) { uL = 0; vL = 0; }
             if (hRs <= 0) { uR = 0; vR = 0; }
             out = hllFlux(hLs, uL, vL, hRs, uR, vR, g);
-            faceXH[f] = out[0];
-            faceXHu[f] = out[1];
-            faceXHv[f] = out[2];
+            faceXH[f] = out[0]; faceXHu[f] = out[1]; faceXHv[f] = out[2];
+          } else if (leftActive) {
+            if (hasR && reservoirMask[rIdx] === 1) {
+              hL = H[lIdx];
+              hR = Math.max(0, etaRes - b[rIdx]);
+              bL = b[lIdx]; bR = b[rIdx];
+              bstar = bL > bR ? bL : bR;
+              hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+              hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+              hXR[lIdx] = hLs;
+              if (hL > EPS_H) { uL = HU[lIdx] / hL; vL = HV[lIdx] / hL; } else { uL = 0; vL = 0; }
+              if (hLs <= 0) { uL = 0; vL = 0; }
+              out = hllFlux(hLs, uL, vL, hRs, 0, 0, g);
+              faceXH[f] = out[0]; faceXHu[f] = out[1]; faceXHv[f] = out[2];
+              var qx = out[0] * dy * dt;
+              if (qx > 0) boundaryOut += qx; else if (qx < 0) boundaryIn -= qx;
+            } else {
+              faceXH[f] = 0;
+              faceXHu[f] = 0.5 * g * H[lIdx] * H[lIdx];
+              faceXHv[f] = 0;
+              hXR[lIdx] = H[lIdx];
+            }
+          } else if (rightActive) {
+            if (hasL && reservoirMask[lIdx] === 1) {
+              hL = Math.max(0, etaRes - b[lIdx]);
+              hR = H[rIdx];
+              bL = b[lIdx]; bR = b[rIdx];
+              bstar = bL > bR ? bL : bR;
+              hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+              hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+              hXL[rIdx] = hRs;
+              if (hR > EPS_H) { uR = HU[rIdx] / hR; vR = HV[rIdx] / hR; } else { uR = 0; vR = 0; }
+              if (hRs <= 0) { uR = 0; vR = 0; }
+              out = hllFlux(hLs, 0, 0, hRs, uR, vR, g);
+              faceXH[f] = out[0]; faceXHu[f] = out[1]; faceXHv[f] = out[2];
+              var qx2 = out[0] * dy * dt;
+              if (qx2 > 0) boundaryIn += qx2; else if (qx2 < 0) boundaryOut -= qx2;
+            } else {
+              faceXH[f] = 0;
+              faceXHu[f] = 0.5 * g * H[rIdx] * H[rIdx];
+              faceXHv[f] = 0;
+              hXL[rIdx] = H[rIdx];
+            }
+          } else {
+            faceXH[f] = 0; faceXHu[f] = 0; faceXHv[f] = 0;
           }
         }
       }
 
-      // Y faces: face index j*nx+i, j=0..ny.
+      // Y faces: face index j*nx+i, j=0..ny; normal is v, tangential is u.
       for (j = 0; j <= ny; j++) {
         for (i = 0; i < nx; i++) {
-          var f = j * nx + i;
-          if (j === 0) {
-            idx = i;
-            faceYH[f] = 0;
-            faceYHu[f] = 0;
-            faceYHv[f] = 0.5 * g * H[idx] * H[idx];
-            hYL[idx] = H[idx];
-          } else if (j === ny) {
-            idx = (ny - 1) * nx + i;
-            faceYH[f] = 0;
-            faceYHu[f] = 0;
-            faceYHv[f] = 0.5 * g * H[idx] * H[idx];
-            hYR[idx] = H[idx];
-          } else {
-            idxS = (j - 1) * nx + i;
-            idxN = idxS + nx;
-            hL = H[idxS]; hR = H[idxN];
-            bL = b[idxS]; bR = b[idxN];
+          f = j * nx + i;
+          var hasB = j > 0, hasT = j < ny;
+          var bIdx = hasB ? (j - 1) * nx + i : -1;
+          var tIdx = hasT ? j * nx + i : -1;
+          belowActive = hasB && activeMask[bIdx] === 1;
+          aboveActive = hasT && activeMask[tIdx] === 1;
+          if (belowActive && aboveActive) {
+            hL = H[bIdx]; hR = H[tIdx];
+            bL = b[bIdx]; bR = b[tIdx];
             bstar = bL > bR ? bL : bR;
-            hLs = hL + bL - bstar;
-            if (hLs < 0) hLs = 0;
-            hRs = hR + bR - bstar;
-            if (hRs < 0) hRs = 0;
-            hYR[idxS] = hLs;
-            hYL[idxN] = hRs;
-            if (hL > EPS_H) { uL = HU[idxS] / hL; vL = HV[idxS] / hL; } else { uL = 0; vL = 0; }
-            if (hR > EPS_H) { uR = HU[idxN] / hR; vR = HV[idxN] / hR; } else { uR = 0; vR = 0; }
+            hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+            hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+            hYR[bIdx] = hLs;
+            hYL[tIdx] = hRs;
+            if (hL > EPS_H) { uL = HU[bIdx] / hL; vL = HV[bIdx] / hL; } else { uL = 0; vL = 0; }
+            if (hR > EPS_H) { uR = HU[tIdx] / hR; vR = HV[tIdx] / hR; } else { uR = 0; vR = 0; }
             if (hLs <= 0) { uL = 0; vL = 0; }
             if (hRs <= 0) { uR = 0; vR = 0; }
-            // normal is v; tangential is u.
             out = hllFlux(hLs, vL, uL, hRs, vR, uR, g);
-            faceYH[f] = out[0];
-            faceYHv[f] = out[1];
-            faceYHu[f] = out[2];
+            faceYH[f] = out[0]; faceYHv[f] = out[1]; faceYHu[f] = out[2];
+          } else if (belowActive) {
+            if (hasT && reservoirMask[tIdx] === 1) {
+              hL = H[bIdx];
+              hR = Math.max(0, etaRes - b[tIdx]);
+              bL = b[bIdx]; bR = b[tIdx];
+              bstar = bL > bR ? bL : bR;
+              hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+              hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+              hYR[bIdx] = hLs;
+              if (hL > EPS_H) { uL = HU[bIdx] / hL; vL = HV[bIdx] / hL; } else { uL = 0; vL = 0; }
+              if (hLs <= 0) { uL = 0; vL = 0; }
+              out = hllFlux(hLs, vL, uL, hRs, 0, 0, g);
+              faceYH[f] = out[0]; faceYHv[f] = out[1]; faceYHu[f] = out[2];
+              var qy = out[0] * dx * dt;
+              if (qy > 0) boundaryOut += qy; else if (qy < 0) boundaryIn -= qy;
+            } else {
+              faceYH[f] = 0;
+              faceYHu[f] = 0;
+              faceYHv[f] = 0.5 * g * H[bIdx] * H[bIdx];
+              hYR[bIdx] = H[bIdx];
+            }
+          } else if (aboveActive) {
+            if (hasB && reservoirMask[bIdx] === 1) {
+              hL = Math.max(0, etaRes - b[bIdx]);
+              hR = H[tIdx];
+              bL = b[bIdx]; bR = b[tIdx];
+              bstar = bL > bR ? bL : bR;
+              hLs = hL + bL - bstar; if (hLs < 0) hLs = 0;
+              hRs = hR + bR - bstar; if (hRs < 0) hRs = 0;
+              hYL[tIdx] = hRs;
+              if (hR > EPS_H) { uR = HU[tIdx] / hR; vR = HV[tIdx] / hR; } else { uR = 0; vR = 0; }
+              if (hRs <= 0) { uR = 0; vR = 0; }
+              out = hllFlux(hLs, 0, 0, hRs, vR, uR, g);
+              faceYH[f] = out[0]; faceYHv[f] = out[1]; faceYHu[f] = out[2];
+              var qy2 = out[0] * dx * dt;
+              if (qy2 > 0) boundaryIn += qy2; else if (qy2 < 0) boundaryOut -= qy2;
+            } else {
+              faceYH[f] = 0;
+              faceYHu[f] = 0;
+              faceYHv[f] = 0.5 * g * H[tIdx] * H[tIdx];
+              hYL[tIdx] = H[tIdx];
+            }
+          } else {
+            faceYH[f] = 0; faceYHu[f] = 0; faceYHv[f] = 0;
           }
         }
       }
@@ -341,12 +452,18 @@
       var invDy = dt / dy;
       var sourceXFactor = 0.5 * g * dt / dx;
       var sourceYFactor = 0.5 * g * dt / dy;
-      var sloshing = manning > 0;
+      var useFriction = manning > 0;
       var fL, fR, fB, fT;
 
       for (j = 0; j < ny; j++) {
         for (i = 0; i < nx; i++) {
           idx = j * nx + i;
+          if (!activeMask[idx]) {
+            HNew[idx] = 0;
+            HUNew[idx] = 0;
+            HVNew[idx] = 0;
+            continue;
+          }
           fL = j * (nx + 1) + i;
           fR = fL + 1;
           fB = j * nx + i;
@@ -370,7 +487,7 @@
           if (hNext <= 0) {
             huNext = 0;
             hvNext = 0;
-          } else if (sloshing) {
+          } else if (useFriction) {
             var uu = huNext / hNext;
             var vv = hvNext / hNext;
             var sp = Math.sqrt(uu * uu + vv * vv);
@@ -455,6 +572,7 @@
       var potentialEnergy = 0;
       var maxWave = 0;
       for (var k = 0; k < n; k++) {
+        if (!activeMask[k]) continue;
         var depth = H[k];
         if (depth < minDepth) minDepth = depth;
         if (depth > maxDepth) maxDepth = depth;
@@ -473,7 +591,7 @@
         }
       }
       if (minDepth === Infinity) minDepth = 0;
-      var residual = volume - (initialVolume + sourceAdded - sourceRemoved - boundaryOut);
+      var residual = volume - (initialVolume + boundaryIn + sourceAdded - sourceRemoved - boundaryOut);
       return {
         elapsed: stats.elapsed,
         steps: stats.steps,
@@ -482,14 +600,18 @@
         initialVolume: initialVolume,
         sourceAdded: sourceAdded,
         sourceRemoved: sourceRemoved,
+        boundaryIn: boundaryIn,
         boundaryOut: boundaryOut,
         residual: residual,
         minDepth: minDepth,
         maxDepth: maxDepth,
         peakSpeed: peakSpeed,
         wetCells: wetCells,
-        wetFraction: wetCells / n,
+        wetFraction: wetCells / activeCount,
         wetArea: wetCells * area,
+        activeCells: activeCount,
+        reservoirCells: reservoirCount,
+        reservoirLevel: reservoirCount > 0 ? prescribedLevelAt(stats.elapsed) : null,
         kineticEnergy: kineticEnergy,
         potentialEnergy: potentialEnergy,
         totalEnergy: kineticEnergy + potentialEnergy,
@@ -499,6 +621,8 @@
         maxCflObserved: stats.maxCflObserved,
         cflLimit: cfl,
         roundoffClipped: stats.roundoffClipped,
+        clampedCalls: stats.clampedCalls,
+        maxSubstepsHit: stats.maxSubstepsHit,
         unstable: stats.unstable,
         stopReason: stats.stopReason,
         instability: stats.instability,
@@ -524,6 +648,7 @@
       stats.instability = '';
       sourceAdded = 0;
       sourceRemoved = 0;
+      boundaryIn = 0;
       boundaryOut = 0;
     }
 
@@ -531,6 +656,8 @@
       nx: nx, ny: ny, dx: dx, dy: dy, n: n, g: g, cfl: cfl, dryTolerance: dryTolerance,
       wetTolerance: wetTolerance, manning: manning, maxSubsteps: maxSubsteps, dtMin: dtMin, dtMax: dtMax,
       b: b, h: H, hu: HU, hv: HV, stats: stats,
+      activeMask: activeMask, reservoirMask: reservoirMask,
+      activeCells: activeCount, reservoirCells: reservoirCount,
       initialVolume: initialVolume,
       step: step,
       reset: reset,
@@ -543,8 +670,9 @@
           currentVolume: vol,
           sourceAdded: sourceAdded,
           sourceRemoved: sourceRemoved,
+          boundaryIn: boundaryIn,
           boundaryOut: boundaryOut,
-          residual: vol - (initialVolume + sourceAdded - sourceRemoved - boundaryOut)
+          residual: vol - (initialVolume + boundaryIn + sourceAdded - sourceRemoved - boundaryOut)
         };
       }
     };

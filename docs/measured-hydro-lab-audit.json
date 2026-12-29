@@ -1,0 +1,676 @@
+{
+  "format": "hiveterra-measured-hydro-lab-audit-v1",
+  "date": "2026-12-29T20:40:08.733Z",
+  "verificationClass": "software-headless (Google Chrome + ANGLE Vulkan SwiftShader; CPU shallow-water core + Canvas2D diagnostic)",
+  "hardwareVerification": "not run; CPU numerical prototype and Canvas2D rendering only; no native GPU/phone/Raspberry Pi FPS or real-world validation claim",
+  "initial": {
+    "tileId": "il-beach-0-0",
+    "grid": {
+      "cols": 60,
+      "rows": 50,
+      "dx": 20,
+      "dy": 20,
+      "cells": 3000
+    },
+    "coverage": {
+      "totalCells": 3000,
+      "activeCells": 2895,
+      "reservoirCells": 100,
+      "noDataCells": 5,
+      "validCells": 2995
+    },
+    "checksums": {
+      "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+      "fileBytes": 63044,
+      "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+      "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "verified": true
+    },
+    "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+    "diagnostics": {
+      "elapsed": 0,
+      "wetCells": 1704,
+      "residual": 0
+    },
+    "snapshot": {
+      "format": "hiveterra-hydro-snapshot-v1",
+      "elapsed": 0,
+      "cols": 60,
+      "rows": 50,
+      "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+      "source": {
+        "manifestFormat": "hiveterra-tileset-v1",
+        "manifestId": "lake-michigan-illinois-beach-corridor",
+        "tileId": "il-beach-0-0",
+        "tileName": "Illinois Beach — Lake Michigan",
+        "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+        "fileBytes": 63044,
+        "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+        "checksumsVerified": true
+      },
+      "vertical": {
+        "surveyVerticalDatum": "EPSG:5609",
+        "localReferenceIgld85": 176,
+        "mapping": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m"
+      },
+      "noDataMaskCount": 5,
+      "reservoirMaskCount": 100,
+      "wetMaskCount": 1704,
+      "noDataBedNullCount": 5,
+      "noDataDepthNullCount": 5,
+      "validMaskCount": 2995,
+      "ledgerResidual": 0,
+      "flags": [
+        "UNDER_RESOLVED_WET_DRY_FRONT",
+        "CLOSED_LAND_WALLS"
+      ],
+      "limitations": 6
+    },
+    "canvas": {
+      "meanL": 94.67,
+      "stdL": 37.53,
+      "nonZeroRatio": 1,
+      "darkPixels": 0,
+      "distinctBuckets": 90
+    },
+    "readouts": {
+      "status": "Paused · verified 20 m survey loaded · historical survey-derived educational experiment, not a forecast, current condition or flood-hazard prediction.",
+      "tileInfo": "Illinois Beach — Lake Michigan · tile il-beach-0-0 · actual 20 m grid 60×50 (1200 × 1000 m) · bounds [433400, 4697400, 434600, 4698400] m EPSG:6345 · origin NW [433400, 4698400]",
+      "coverage": "3000 cells: 2895 active evolving terrain, 100 prescribed offshore reservoir, 5 blocked no-data (null bed, never interpolated or zero-filled); 2995 valid survey cells. 20 m search resolution; 1.2 × 1.0 km bounded coastal subset.",
+      "checksum": "file SHA-256 2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8 (63044 bytes); survey subset SHA-256 d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335; manifest/tile checksums verified = true. Source arrays were not modified.",
+      "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m · local reference 176 m IGLD85 chart datum (explicit hypothetical reference, not observed lake level); survey horizontal EPSG:6345 / vertical EPSG:5609; core core (i,j) -> survey (col=i, row=rows-1-j); +x east, +y north",
+      "provenance": "2012 USACE NCMP Topobathy Lidar DEM: Lake Michigan (IL, IN, MI, WI), InPort 64447 · survey dates: 2012 collection (catalog) · access: 2026-12-29 · native resolution: 1 m nominal · source CRS EPSG:6318 → EPSG:6345 · vertical EPSG:5609 · attribution: OCM Partners, accessed 2026-12-29; USACE / JALBTCX, NOAA Office for Coastal Management; InPort 64447 · historical 2012 survey-derived terrain, not current terrain or a live observation.",
+      "limitations": "Historical 2012 NOAA/USACE survey-derived grid; not current terrain or a live lake observation. · One-cell wet/dry fronts at 20 m resolution; sub-cell shoreline, bluff and structures are not resolved. · Hydrostatic depth-averaged shallow-water prototype without dispersion, wave breaking, impact, infiltration, sediment or infrastructure physics. · Landward domain edges and no-data cells are closed walls; the offshore reservoir strip is a simplified prescribed-level boundary; closed-wall artifacts are expected. · No calibration or local flood-hazard validation; educational research demonstration only, not a forecast, engineering or safety tool. · Lake Michigan IGLD85 chart datum is not global mean sea level; no sea-level conversion is performed.",
+      "initial": "176.00 m IGLD85 (explicit hypothetical chart-datum reference; not observed lake level)",
+      "target": "176.30 m IGLD85 at 0.60 m/sim h (simulated time schedule; playback independent)",
+      "reservoir": "176.000 m IGLD85 prescribed offshore boundary (actual wet-cell surface may lag)",
+      "elapsed": "0.000 s simulated",
+      "actualSurface": "176.000 – 176.000 m IGLD85 across 1704 wet active cells",
+      "dt": "0.00000 s last · CFL 0.000 / limit 0.45 · observed max 0.000",
+      "volume": "current 2746323.68 m³ · initial 2746323.68 m³ · Δ 0.00 m³",
+      "ledger": "boundaryIn 0.00 · boundaryOut 0.00 · source added 0.00 / removed 0.00 · residual 0.00e+0 m³",
+      "wet": "1704 active cells · 58.9% of active · 681600 m²",
+      "flags": "UNDER_RESOLVED_WET_DRY_FRONT: 48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved. | CLOSED_LAND_WALLS: Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary.",
+      "vector": "Vectors show actual computed velocity (u, v) = (hu/h, hv/h) on wet active survey cells only, scaled to current peak speed 0.0000 m/s. View: depth.",
+      "snapshot": "Renderer-independent snapshot contract: hiveterra-hydro-snapshot-v1 (bed, depth, surface elevation, velocity, valid/wet masks, elapsed time, provenance) is available via the lab API; no 3D preview is integrated and no production renderer was modified."
+    }
+  },
+  "activeRise": {
+    "elapsed": 1799.9999999999995,
+    "wetCells": 1719,
+    "wetDelta": 15,
+    "boundaryIn": 194983.93668956973,
+    "boundaryOut": 0,
+    "residual": 4.656612873077393e-10,
+    "minDepth": 0,
+    "peakSpeed": 0.09312220443720956,
+    "reservoirLevelIgld85": 176.3,
+    "noDataWetCells": 0,
+    "noDataNullDepthCount": 0,
+    "snapshot": {
+      "elapsed": 1799.9999999999995,
+      "wetMaskCount": 1719,
+      "noDataWet": 0,
+      "noDataNonZeroDepth": 0,
+      "noDataCount": 5,
+      "boundary": {
+        "mode": "reservoir",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.3,
+        "reservoirLevelIgld85": 176.3,
+        "boundaryIn": 194983.93668956973,
+        "boundaryOut": 0
+      },
+      "ledger": {
+        "initialVolume": 2746323.681640625,
+        "currentVolume": 2941307.618330198,
+        "sourceAdded": 0,
+        "sourceRemoved": 0,
+        "boundaryIn": 194983.93668956973,
+        "boundaryOut": 0,
+        "residual": 3.259629011154175e-9
+      },
+      "flags": [
+        "BOUNDED_SUBSTEP_CLAMP",
+        "UNDER_RESOLVED_WET_DRY_FRONT",
+        "CLOSED_LAND_WALLS"
+      ],
+      "drain": 7941.861834521794
+    },
+    "readouts": {
+      "elapsed": "1800.000 s simulated",
+      "reservoir": "176.300 m IGLD85 prescribed offshore boundary (actual wet-cell surface may lag)",
+      "actualSurface": "176.279 – 176.286 m IGLD85 across 1719 wet active cells",
+      "dt": "0.18170 s last · CFL 0.069 / limit 0.45 · observed max 0.450",
+      "volume": "current 2941307.62 m³ · initial 2746323.68 m³ · Δ 194983.94 m³",
+      "ledger": "boundaryIn 194983.94 · boundaryOut 0.00 · source added 0.00 / removed 0.00 · residual 4.66e-10 m³",
+      "wet": "1719 active cells · 59.4% of active · 687600 m²",
+      "flags": "BOUNDED_SUBSTEP_CLAMP: Requested step hit the bounded maxSubsteps limit; integrated time was clamped honestly. | UNDER_RESOLVED_WET_DRY_FRONT: 50 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved. | CLOSED_LAND_WALLS: Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary.",
+      "vector": "Vectors show actual computed velocity (u, v) = (hu/h, hv/h) on wet active survey cells only, scaled to current peak speed 0.0931 m/s. View: depth.",
+      "status": "Paused/Running with warning flags · historical 2012 synthetic/hypothetical water-level experiment — not a forecast or flood-hazard prediction."
+    },
+    "changedCanvas": {
+      "changedPixels": 9781,
+      "ratio": 0.566
+    },
+    "browserAdvanceMs": 219.6
+  },
+  "deterministicReplay": {
+    "diagEqual": true,
+    "digestA": 3347977364,
+    "digestB": 3347977364,
+    "a": 1809
+  },
+  "controlsAndBounds": {
+    "fallSet": {
+      "ok": true,
+      "state": {
+        "ready": true,
+        "loadingState": "true",
+        "running": false,
+        "tileId": "il-beach-0-0",
+        "scenario": "fall",
+        "boundaryMode": "reservoir",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 175.7,
+        "riseRateMHour": 0.6,
+        "playback": 300,
+        "view": "depth",
+        "backend": "CPU shallow-water reference + Canvas2D diagnostic",
+        "researchOnly": true,
+        "syntheticHypotheticalWaterLevel": true,
+        "grid": {
+          "cols": 60,
+          "rows": 50,
+          "dx": 20,
+          "dy": 20,
+          "cells": 3000
+        },
+        "coverage": {
+          "totalCells": 3000,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "validCells": 2995
+        },
+        "checksums": {
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "verified": true
+        },
+        "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+        "diagnostics": {
+          "elapsed": 0,
+          "steps": 0,
+          "calls": 0,
+          "volume": 2746323.681640625,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0,
+          "minDepth": 0,
+          "maxDepth": 5.64794921875,
+          "peakSpeed": 0,
+          "wetCells": 1704,
+          "wetFraction": 0.5886010362694301,
+          "wetArea": 681600,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "reservoirLevel": 0,
+          "kineticEnergy": 0,
+          "potentialEnergy": -58496949.41338309,
+          "totalEnergy": -58496949.41338309,
+          "maxWaveSpeed": 7.443546321205874,
+          "lastDt": 0,
+          "lastCfl": 0,
+          "maxCflObserved": 0,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_LAND_WALLS",
+            "severity": "info",
+            "message": "Landward edges and no-data borders are closed walls; offshore reservoir cells are a simplified prescribed-level boundary."
+          }
+        ],
+        "lastError": "",
+        "lastStep": null,
+        "drawCount": 16
+      }
+    },
+    "fallRun": {
+      "advanced": true,
+      "elapsed": 1800
+    },
+    "fallState": {
+      "wet": 1698,
+      "out": 192768.8214607305,
+      "residual": -1.862645149230957e-9
+    },
+    "closedSet": {
+      "ok": true,
+      "state": {
+        "ready": true,
+        "loadingState": "true",
+        "running": false,
+        "tileId": "il-beach-0-0",
+        "scenario": "fall",
+        "boundaryMode": "closed",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 175.7,
+        "riseRateMHour": 0.6,
+        "playback": 300,
+        "view": "depth",
+        "backend": "CPU shallow-water reference + Canvas2D diagnostic",
+        "researchOnly": true,
+        "syntheticHypotheticalWaterLevel": true,
+        "grid": {
+          "cols": 60,
+          "rows": 50,
+          "dx": 20,
+          "dy": 20,
+          "cells": 3000
+        },
+        "coverage": {
+          "totalCells": 3000,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "validCells": 2995
+        },
+        "checksums": {
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "verified": true
+        },
+        "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+        "diagnostics": {
+          "elapsed": 0,
+          "steps": 0,
+          "calls": 0,
+          "volume": 2746323.681640625,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0,
+          "minDepth": 0,
+          "maxDepth": 5.64794921875,
+          "peakSpeed": 0,
+          "wetCells": 1704,
+          "wetFraction": 0.5886010362694301,
+          "wetArea": 681600,
+          "activeCells": 2895,
+          "reservoirCells": 0,
+          "reservoirLevel": null,
+          "kineticEnergy": 0,
+          "potentialEnergy": -58496949.41338309,
+          "totalEnergy": -58496949.41338309,
+          "maxWaveSpeed": 7.443546321205874,
+          "lastDt": 0,
+          "lastCfl": 0,
+          "maxCflObserved": 0,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_DOMAIN_REFERENCE",
+            "severity": "info",
+            "message": "Closed-domain reference mode: reservoir exchange disabled, boundary ledger must remain zero."
+          }
+        ],
+        "lastError": "",
+        "lastStep": null,
+        "drawCount": 19
+      }
+    },
+    "closedRun": {
+      "advanced": true
+    },
+    "closedState": {
+      "wet": 1704,
+      "in": 0,
+      "out": 0,
+      "residual": 0,
+      "mode": "closed"
+    },
+    "holdSet": {
+      "ok": true,
+      "state": {
+        "ready": true,
+        "loadingState": "true",
+        "running": false,
+        "tileId": "il-beach-0-0",
+        "scenario": "hold",
+        "boundaryMode": "closed",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176,
+        "riseRateMHour": 0,
+        "playback": 300,
+        "view": "depth",
+        "backend": "CPU shallow-water reference + Canvas2D diagnostic",
+        "researchOnly": true,
+        "syntheticHypotheticalWaterLevel": true,
+        "grid": {
+          "cols": 60,
+          "rows": 50,
+          "dx": 20,
+          "dy": 20,
+          "cells": 3000
+        },
+        "coverage": {
+          "totalCells": 3000,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "validCells": 2995
+        },
+        "checksums": {
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "verified": true
+        },
+        "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+        "diagnostics": {
+          "elapsed": 0,
+          "steps": 0,
+          "calls": 0,
+          "volume": 2746323.681640625,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0,
+          "minDepth": 0,
+          "maxDepth": 5.64794921875,
+          "peakSpeed": 0,
+          "wetCells": 1704,
+          "wetFraction": 0.5886010362694301,
+          "wetArea": 681600,
+          "activeCells": 2895,
+          "reservoirCells": 0,
+          "reservoirLevel": null,
+          "kineticEnergy": 0,
+          "potentialEnergy": -58496949.41338309,
+          "totalEnergy": -58496949.41338309,
+          "maxWaveSpeed": 7.443546321205874,
+          "lastDt": 0,
+          "lastCfl": 0,
+          "maxCflObserved": 0,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "48 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_DOMAIN_REFERENCE",
+            "severity": "info",
+            "message": "Closed-domain reference mode: reservoir exchange disabled, boundary ledger must remain zero."
+          }
+        ],
+        "lastError": "",
+        "lastStep": null,
+        "drawCount": 22
+      }
+    },
+    "playState": {
+      "playback": 1200,
+      "elapsed": 59.99999999999998,
+      "res": 0
+    },
+    "targetWithZeroRate": {
+      "ok": false,
+      "error": "Positive rise/fall rate is required when target differs from reference"
+    },
+    "rateSet": {
+      "ok": true
+    },
+    "badRate": {
+      "ok": false,
+      "error": "Positive rise/fall rate is required when target differs from reference",
+      "state": {
+        "ready": true,
+        "loadingState": "true",
+        "running": false,
+        "tileId": "il-beach-0-0",
+        "scenario": "custom",
+        "boundaryMode": "closed",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.2,
+        "riseRateMHour": 0,
+        "playback": 1200,
+        "view": "depth",
+        "backend": "CPU shallow-water reference + Canvas2D diagnostic",
+        "researchOnly": true,
+        "syntheticHypotheticalWaterLevel": true,
+        "grid": {
+          "cols": 60,
+          "rows": 50,
+          "dx": 20,
+          "dy": 20,
+          "cells": 3000
+        },
+        "coverage": {
+          "totalCells": 3000,
+          "activeCells": 2895,
+          "reservoirCells": 100,
+          "noDataCells": 5,
+          "validCells": 2995
+        },
+        "checksums": {
+          "fileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "fileBytes": 63044,
+          "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "manifestFileSha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+          "manifestSubsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+          "verified": true
+        },
+        "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+        "diagnostics": null,
+        "flags": [],
+        "lastError": "Positive rise/fall rate is required when target differs from reference",
+        "lastStep": null,
+        "drawCount": 26
+      }
+    },
+    "badState": {
+      "error": "Positive rise/fall rate is required when target differs from reference",
+      "ready": true,
+      "diagnostics": null
+    },
+    "recover": {
+      "ok": true,
+      "target": 176.3
+    },
+    "north": {
+      "ok": true,
+      "error": null,
+      "state": {
+        "ready": true,
+        "loadingState": "true",
+        "running": false,
+        "tileId": "il-beach-0-1",
+        "scenario": "rise",
+        "boundaryMode": "closed",
+        "referenceLevelIgld85": 176,
+        "targetLevelIgld85": 176.3,
+        "riseRateMHour": 0.6,
+        "playback": 1200,
+        "view": "depth",
+        "backend": "CPU shallow-water reference + Canvas2D diagnostic",
+        "researchOnly": true,
+        "syntheticHypotheticalWaterLevel": true,
+        "grid": {
+          "cols": 60,
+          "rows": 50,
+          "dx": 20,
+          "dy": 20,
+          "cells": 3000
+        },
+        "coverage": {
+          "totalCells": 3000,
+          "activeCells": 2868,
+          "reservoirCells": 100,
+          "noDataCells": 32,
+          "validCells": 2968
+        },
+        "checksums": {
+          "fileSha256": "aabe92740302b0e1819c818531c1094ca9f7978ee2602200c63696cc4485fa79",
+          "fileBytes": 62701,
+          "subsetSha256": "4048d543f061866bd6c63366c6f06f44d56f832094aaf7606ba0102f123e1888",
+          "manifestFileSha256": "aabe92740302b0e1819c818531c1094ca9f7978ee2602200c63696cc4485fa79",
+          "manifestSubsetSha256": "4048d543f061866bd6c63366c6f06f44d56f832094aaf7606ba0102f123e1888",
+          "verified": true
+        },
+        "vertical": "z_local = z_IGLD85 - 176.0 m; z_IGLD85 = z_local + 176.0 m",
+        "diagnostics": {
+          "elapsed": 0,
+          "steps": 0,
+          "calls": 0,
+          "volume": 2022462.8662109375,
+          "initialVolume": 2022462.8662109375,
+          "sourceAdded": 0,
+          "sourceRemoved": 0,
+          "boundaryIn": 0,
+          "boundaryOut": 0,
+          "residual": 0,
+          "minDepth": 0,
+          "maxDepth": 5.4366607666015625,
+          "peakSpeed": 0,
+          "wetCells": 1353,
+          "wetFraction": 0.47175732217573224,
+          "wetArea": 541200,
+          "activeCells": 2868,
+          "reservoirCells": 0,
+          "reservoirLevel": null,
+          "kineticEnergy": 0,
+          "potentialEnergy": -40741635.27476614,
+          "totalEnergy": -40741635.27476614,
+          "maxWaveSpeed": 7.302988574574202,
+          "lastDt": 0,
+          "lastCfl": 0,
+          "maxCflObserved": 0,
+          "cflLimit": 0.45,
+          "roundoffClipped": 0,
+          "clampedCalls": 0,
+          "maxSubstepsHit": 0,
+          "unstable": false,
+          "stopReason": "",
+          "instability": "",
+          "gridCells": 3000
+        },
+        "flags": [
+          {
+            "code": "UNDER_RESOLVED_WET_DRY_FRONT",
+            "severity": "info",
+            "message": "29 wet cells touch active dry cells at one-cell (20 m) resolution; sub-cell shoreline and wetting/drying are not resolved."
+          },
+          {
+            "code": "CLOSED_DOMAIN_REFERENCE",
+            "severity": "info",
+            "message": "Closed-domain reference mode: reservoir exchange disabled, boundary ledger must remain zero."
+          }
+        ],
+        "lastError": "",
+        "lastStep": null,
+        "drawCount": 28
+      }
+    }
+  },
+  "mobile": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "canvas": [
+      684,
+      570
+    ],
+    "active": {
+      "wet": 1719,
+      "elapsed": 1799.9999999999995,
+      "residual": 4.656612873077393e-10,
+      "flags": [
+        "BOUNDED_SUBSTEP_CLAMP",
+        "UNDER_RESOLVED_WET_DRY_FRONT",
+        "CLOSED_LAND_WALLS"
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "file": "docs/measured-hydro-desktop-initial.jpg",
+      "bytes": 149234,
+      "width": 1265,
+      "height": 2797
+    },
+    {
+      "file": "docs/measured-hydro-desktop-active.jpg",
+      "bytes": 163243,
+      "width": 1265,
+      "height": 2884
+    },
+    {
+      "file": "docs/measured-hydro-mobile-initial.jpg",
+      "bytes": 360135,
+      "width": 390,
+      "height": 3529
+    },
+    {
+      "file": "docs/measured-hydro-mobile-active.jpg",
+      "bytes": 378998,
+      "width": 390,
+      "height": 3598
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "dialogs": [],
+  "passed": true
+}

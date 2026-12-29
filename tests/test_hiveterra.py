@@ -90,8 +90,18 @@ class TerrainFormatTests(unittest.TestCase):
         hydro_js = (HIVETERRA / "hydro-lab" / "hydro-lab.js").read_text()
         for needle in ("actual computed velocity", "hu/h", "closed-wall residual", "advanceTo", "synthetic educational"):
             self.assertIn(needle, hydro_js)
+        hydro_terrain = (HIVETERRA / "hydro-terrain.js").read_text()
+        for needle in ("HiveTerraHydroTerrain", "sha256Hex", "computeSubsetSha256", "adaptTerrainTile", "buildSnapshot", "hiveterra-hydro-snapshot-v1", "UNDER_RESOLVED_WET_DRY_FRONT", "EPSG:5609", "EPSG:6345", "LOCAL_MAPPING"):
+            self.assertIn(needle, hydro_terrain)
+        measured_html = (HIVETERRA / "measured-hydro-lab" / "index.html").read_text()
+        for needle in ("tankCanvas", "tile", "scenario", "boundaryMode", "targetLevel", "riseRate", "volumeReadout", "hydro-terrain.js", "measured-hydro-lab.js"):
+            self.assertIn(needle, measured_html)
+        measured_js = (HIVETERRA / "measured-hydro-lab" / "measured-hydro-lab.js").read_text()
+        for needle in ("getSnapshot", "advanceTo", "currentReservoirLevelIgld85", "actual computed velocity", "SNAPSHOT_FORMAT"):
+            self.assertIn(needle, measured_js)
         index_html = (HIVETERRA / "index.html").read_text()
         self.assertIn('href="hydro-lab/"', index_html)
+        self.assertIn('href="measured-hydro-lab/"', index_html)
 
 
 if __name__ == "__main__":

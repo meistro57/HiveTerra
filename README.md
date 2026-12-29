@@ -72,6 +72,27 @@ educational prototype, not a flood/tsunami/impact-wave forecast or calibrated
 Lake Michigan prediction; the production solver, data and cockpit are
 untouched. See [method references, benchmark tables, screenshots and limits](docs/hydrodynamics-lab.md).
 
+## Measured-terrain hydrodynamics laboratory (Mission 019)
+
+[Open the measured-terrain hydrodynamics laboratory](HiveTerra/measured-hydro-lab/)
+for an isolated research demonstration coupling the verified historical
+Illinois Beach 20 m survey tile to the CPU shallow-water reference core. The
+adapter validates exact manifest file/subset checksums, preserves datum/mask/
+provenance semantics (no-data stays blocked and never zero-filled), maps IGLD85
+elevations reversibly to a documented local 176 m reference, initializes still
+water only through connected valid cells from an explicitly hypothetical
+reference level, separates prescribed offshore reservoir cells from evolving
+terrain, and uses conservative flux-accounted reservoir boundary exchange with
+a closed-domain reference mode. Controlled hypothetical rise/fall scenarios,
+run/pause/step/reset, target/rate/playback controls, depth/surface/momentum
+views, actual computed velocity arrows, live volume/boundary ledger, CFL/dt,
+wet area, peak speed, stop/rejection flags, survey metadata and a
+renderer-independent snapshot contract are included. The production solver,
+data, renderer and cockpit are untouched; this is not current conditions,
+local flood-hazard prediction, a forecast, engineering or safety tool, and
+IGLD85 chart datum is not global mean sea level. See
+[method, checksums, benchmarks, screenshots and limits](docs/measured-hydrodynamics.md).
+
 ## 3D Shoreline Observatory (Mission 006 & 008)
 
 [Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Explore the measured Illinois Beach terrain with physically inspired day/night atmosphere and aerial-perspective haze, illustrative procedural coastal materials, depth/clarity-dependent water optics, restrained derivative-filtered ripples, near-shore foam, smooth orbit-to-coastal flyover, camera presets, fullscreen/PNG capture, and honest valid/no-data cutaway walls around the 5 omitted survey cells. Four quality tiers (**Pocket**, **Balanced**, **Ultra**, **Cinematic**) scale pixel budgets and optional planar reflection / HDR post-processing passes independently of the conservative water ledger, with an interactive **Canvas2D fallback** when WebGL2 is unavailable. Procedural terrain detail is illustrative (not measured land cover or photorealistic imagery at 20 m survey resolution). See [build, architecture and scientific limitations](experiments/landscape/README.md).
@@ -90,7 +111,9 @@ untouched. See [method references, benchmark tables, screenshots and limits](doc
 - `HiveTerra/app.css` — styling
 - `HiveTerra/app.js` — controls, terrain import, run loop and renderer fallback wiring
 - `HiveTerra/terrain-tiles.js` — Mission 007 regional manifest validation, seam/overlap checks, bounded tile loader/cache and LOD guard
-- `HiveTerra/hydro-core.js` — Mission 018 experimental 2D shallow-water finite-volume core (hydrostatic reconstruction + HLL, wet/dry, CFL, diagnostics)
+- `HiveTerra/hydro-core.js` — Mission 018 experimental 2D shallow-water finite-volume core (hydrostatic reconstruction + HLL, wet/dry, active/reservoir masks, reservoir flux ledger, CFL, diagnostics)
+- `HiveTerra/hydro-terrain.js` — Mission 019 verified survey adapter (checksums, datum/mask semantics, local vertical mapping, connected initial fill, snapshot contract)
+- `HiveTerra/measured-hydro-lab/` — Mission 019 isolated measured-terrain hydrodynamics lab (hypothetical-level experiments, diagnostics, velocity vectors)
 - `HiveTerra/hydro-lab/` — standalone synthetic hydrodynamic tank diagnostic page (Canvas2D actual state, velocity vectors, transport and ledger)
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled manifest provenance/coverage view
 - `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled importer (explicit HTTP Range or local originals)
@@ -109,6 +132,7 @@ untouched. See [method references, benchmark tables, screenshots and limits](doc
   and the JS asset identifiers
 - `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py`, `tests/tiles.test.cjs`, `tests/test_import_coastal_north_tile.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
 - `tests/hydro-core.test.cjs`, `experiments/hydrodynamics-lab/benchmark.mjs`, `tests/hydro_lab_browser_audit.mjs` — hydrodynamic core/benchmark tests and optional software-headless browser audit
+- `tests/hydro-terrain.test.cjs`, `experiments/measured-hydrodynamics/benchmark.mjs`, `tests/measured_hydro_lab_browser_audit.mjs` — measured-terrain adapter/replay/ledger/snapshot tests and desktop/mobile software-headless audit
 
 ## Run the demo
 
