@@ -3,10 +3,11 @@
  * Navigation only; never performs a global flood solve. */
 (function(){
   'use strict';
-  var core=window.HiveTerraGlobe,render=window.HiveTerraGlobeRender,geo=window.HiveTerraGlobeGeo||null;
+  var core=window.HiveTerraGlobe,render=window.HiveTerraGlobeRender,geo=window.HiveTerraGlobeGeo||null,imagery=window.HiveTerraGlobeImagery||null;
   var $=function(id){return document.getElementById(id);};
   var stage=$('globeStage'),gpu=$('globeGPU'),cpu=$('globeCPU'),marker=$('globeMarkers');
-  var overlay=marker.getContext('2d'),values=null,texture=null,renderer=null,manifest=null,streamer=null;
+  var overlay=marker.getContext('2d'),values=null,texture=null,renderer=null,manifest=null,streamer=null,imageryStreamer=null,lastImageryPayload=null,imageryDirty=false;
+  var visualOpts={layer:imagery?'natural':'elevation',lighting:'daylight',clouds:Boolean(imagery),cloudPhase:0.42,atmosphere:true,starfield:true};
   var handoffParams=geo&&window.location?geo.parseHandoffParams(window.location.search):{};
   var capabilities=geo?geo.probeCapabilities(document,window):{webgl2:false,webgl1:false,canvas2d:true,reducedMotion:false,recommended:'canvas2d'};
   var reducedMotion=Boolean(capabilities.reducedMotion);
@@ -39,10 +40,21 @@
     if(document.body)document.body.dataset.backend=usingCPU?'canvas2d':'webgl';
   }
 
+  function syncVisualState(forceUpload){
+    if(!renderer)return;
+    if(renderer.setOptions)renderer.setOptions(visualOpts);
+    if(lastImageryPayload&&(forceUpload||imageryDirty)){
+      imageryDirty=false;
+      if(renderer.setImagery&&lastImageryPayload.atlasCanvas)renderer.setImagery(lastImageryPayload.atlasCanvas);
+      if(renderer.setDetailImagery)renderer.setDetailImagery(lastImageryPayload.detailCanvas,lastImageryPayload.detailBounds,lastImageryPayload.detailReady);
+    }
+  }
+
   function fallback(){
     if(renderer&&renderer.dispose)try{renderer.dispose();}catch(_){}
     usingCPU=true;gpu.hidden=true;cpu.hidden=false;
     renderer=render.canvasRenderer(core,cpu,texture);
+    syncVisualState(true);
     setStatusText();
     var modeSel=$('renderMode');
     if(modeSel&&preferredMode==='cpu')modeSel.value='cpu';
@@ -58,6 +70,7 @@
     try{
       renderer=render.webglRenderer(core,gpu,texture);
       usingCPU=false;gpu.hidden=false;cpu.hidden=true;
+      syncVisualState(true);
       setStatusText();
     }catch(err){
       fallback();
@@ -225,13 +238,18 @@
   }
 
   function requestVisibleBands(){
-    if(!streamer)return;
-    var s=size();
-    streamer.requestVisible(v,s.w,s.h);
+    if(streamer){
+      var s=size();
+      streamer.requestVisible(v,s.w,s.h);
+    }
+    if(imageryStreamer&&visualOpts.layer!=='elevation'){
+      imageryStreamer.updateView(v,{maxLod:usingCPU?1:2});
+    }
   }
 
   function paint(now){
     frame=0;if(!renderer)return;
+    if(imageryDirty)syncVisualState(false);
     if(activeTransition){
       var elapsed=(now-activeTransition.startMs)/Math.max(1,activeTransition.durationMs);
       var t=Math.max(0,Math.min(1,elapsed));
@@ -437,6 +455,35 @@
     enterBtn.addEventListener('click',function(){if(values)startSurveyHandoff('lake',false);});
   }
   var modeSel=$('renderMode');
+  var layerSel=$('globeLayer'),lightSel=$('globeLighting'),cloudsBtn=$('globeClouds');
+  if(layerSel){
+    layerSel.addEventListener('change',function(){
+      visualOpts.layer=layerSel.value;
+      syncVisualState();
+      if(imageryStreamer&&visualOpts.layer!=='elevation')imageryStreamer.updateView(v,{maxLod:usingCPU?1:2});
+      redraw();
+    });
+  }
+  if(lightSel){
+    lightSel.addEventListener('change',function(){
+      visualOpts.lighting=lightSel.value;
+      syncVisualState();
+      redraw();
+    });
+  }
+  if(cloudsBtn){
+    cloudsBtn.addEventListener('click',function(){
+      visualOpts.clouds=!visualOpts.clouds;
+      cloudsBtn.setAttribute('aria-pressed',String(visualOpts.clouds));
+      syncVisualState();
+      redraw();
+    });
+  }
+  window.addEventListener('pagehide',function(){
+    if(imageryStreamer)imageryStreamer.dispose();
+    if(renderer&&renderer.dispose)try{renderer.dispose();}catch(_){}
+  });
+
   if(modeSel){
     modeSel.value=preferredMode;
     modeSel.addEventListener('change',function(){
@@ -499,6 +546,10 @@
           selected:selected,
           roundTripFrom:roundTripFrom,
           streaming:streamer?streamer.getStats():null,
+          imagery:imageryStreamer?imageryStreamer.getStats():null,
+          layer:visualOpts.layer,
+          lighting:visualOpts.lighting,
+          clouds:visualOpts.clouds,
           visibleChunks:manifest?geo.visibleChunkIndices(manifest,v,s.w,s.h):[],
           regions:geo.REGIONS.map(function(r){return {id:r.id,name:r.name,lat:r.lat,lon:r.lon,horizontalCRS:r.horizontalCRS,verticalDatum:r.verticalDatum};}),
           frames:drawCount
@@ -590,6 +641,35 @@
       });
     }).catch(function(err){loading=false;showFailure(err);});
   }
+  function loadImagery(){
+    if(!imagery)return;
+    fetchOK('data/earth-imagery/manifest.json').then(function(r){return r.json();}).then(function(m){
+      imagery.validateManifest(m);
+      var compact=(window.innerWidth&&window.innerWidth<=840)||preferredMode==='cpu';
+      imageryStreamer=imagery.createImageryStreamer(m,{
+        baseUrl:'data/earth-imagery/',
+        maxConcurrent:4,
+        maxCachedTiles:compact?16:24,
+        maxCacheBytes:compact?2*1024*1024:4*1024*1024,
+        atlasWidth:compact?1024:2048,
+        atlasHeight:compact?512:1024,
+        onUpdate:function(payload){
+          lastImageryPayload=payload;
+          imageryDirty=true;
+          redraw();
+        }
+      });
+      imageryStreamer.loadBase().then(function(){
+        if(imageryStreamer&&visualOpts.layer!=='elevation')imageryStreamer.updateView(v,{maxLod:usingCPU?1:2});
+      });
+    }).catch(function(){
+      visualOpts.layer='elevation';
+      syncVisualState();
+      redraw();
+    });
+  }
+
   $('retryGlobe').addEventListener('click',load);
   load();
+  loadImagery();
 }());

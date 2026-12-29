@@ -1,0 +1,719 @@
+{
+  "format": "hiveterra-earth-imagery-v1",
+  "name": "NASA Blue Marble Next Generation (Shaded Relief & Bathymetry, July 2004)",
+  "layerId": "BlueMarble_ShadedRelief_Bathymetry",
+  "datasetDate": "2004-07",
+  "accessDate": "2026-12-29",
+  "sourceMode": "nasa-eosdis-gibs-wmts",
+  "projection": "EPSG:4326",
+  "horizontalCRS": "WGS84",
+  "visualOnly": true,
+  "disclaimer": "Visual natural-color Earth imagery only; never replaces GEBCO 2025 scientific elevations or local NOAA/USACE IGLD85 measured grids, and never depicts observed current weather or flood events.",
+  "attribution": "NASA Earth Observatory / EOSDIS GIBS \u2014 Blue Marble Next Generation (Shaded Relief & Bathymetry, July 2004, Public Domain)",
+  "license": "NASA Public Domain (open government earth observation imagery; attribution requested)",
+  "sourceUrl": "https://earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs",
+  "wmtsTemplate": "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_ShadedRelief_Bathymetry/default/500m/{z}/{row}/{col}.jpeg",
+  "base": {
+    "file": "base-1024x512.jpg",
+    "width": 1024,
+    "height": 512,
+    "bounds": [
+      -180.0,
+      -90.0,
+      180.0,
+      90.0
+    ],
+    "bytes": 80309,
+    "sha256": "d289144e5f5a85eca99f5f6b07bf980bfba6d4de37a85659f1b9ebbbcdca0d52"
+  },
+  "levels": [
+    {
+      "lod": 1,
+      "label": "Global orbital (4096x2048)",
+      "rows": 4,
+      "cols": 8,
+      "tileWidth": 512,
+      "tileHeight": 512,
+      "minZoom": 1.0,
+      "coverage": "global",
+      "bounds": [
+        -180.0,
+        -90.0,
+        180.0,
+        90.0
+      ],
+      "totalBytes": 1028920,
+      "tiles": [
+        {
+          "id": "lod1_r0_c0",
+          "lod": 1,
+          "row": 0,
+          "col": 0,
+          "file": "lod1/r0_c0.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -180.0,
+            45.0,
+            -135.0,
+            90.0
+          ],
+          "bytes": 31138,
+          "sha256": "b1e6c106dfab27bd6d9c5c18a00d3eb9dc2036529469530e3a95724d0569766c"
+        },
+        {
+          "id": "lod1_r0_c1",
+          "lod": 1,
+          "row": 0,
+          "col": 1,
+          "file": "lod1/r0_c1.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -135.0,
+            45.0,
+            -90.0,
+            90.0
+          ],
+          "bytes": 56462,
+          "sha256": "1b54f2aeca934656c2b202aa17b53da48ec5b17161d7e2dd879d0c3964d32a19"
+        },
+        {
+          "id": "lod1_r0_c2",
+          "lod": 1,
+          "row": 0,
+          "col": 2,
+          "file": "lod1/r0_c2.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            45.0,
+            -45.0,
+            90.0
+          ],
+          "bytes": 50849,
+          "sha256": "124b07fe0545cc20bbf75690e1f52dd9b02bc40b1b5a79378bcd3e5fa0feca8a"
+        },
+        {
+          "id": "lod1_r0_c3",
+          "lod": 1,
+          "row": 0,
+          "col": 3,
+          "file": "lod1/r0_c3.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -45.0,
+            45.0,
+            0.0,
+            90.0
+          ],
+          "bytes": 33104,
+          "sha256": "4409d4ae0a300d19247282f699260d562ebd6ea1a69de4db7b0773baefbdd4be"
+        },
+        {
+          "id": "lod1_r0_c4",
+          "lod": 1,
+          "row": 0,
+          "col": 4,
+          "file": "lod1/r0_c4.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            0.0,
+            45.0,
+            45.0,
+            90.0
+          ],
+          "bytes": 39099,
+          "sha256": "d6789dfc3895d436d7948253dd97a670106a17eed310720a3632ea44f5a104ff"
+        },
+        {
+          "id": "lod1_r0_c5",
+          "lod": 1,
+          "row": 0,
+          "col": 5,
+          "file": "lod1/r0_c5.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            45.0,
+            45.0,
+            90.0,
+            90.0
+          ],
+          "bytes": 40905,
+          "sha256": "63885fb06f51b0aadc09e9711d01865981f2ae2c51ff01870775b5e91f9c5559"
+        },
+        {
+          "id": "lod1_r0_c6",
+          "lod": 1,
+          "row": 0,
+          "col": 6,
+          "file": "lod1/r0_c6.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            90.0,
+            45.0,
+            135.0,
+            90.0
+          ],
+          "bytes": 41591,
+          "sha256": "4c2fdfd67da27074a949518d93fafe296fbe007d7351932e707ef232e9ff6cdc"
+        },
+        {
+          "id": "lod1_r0_c7",
+          "lod": 1,
+          "row": 0,
+          "col": 7,
+          "file": "lod1/r0_c7.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            135.0,
+            45.0,
+            180.0,
+            90.0
+          ],
+          "bytes": 37290,
+          "sha256": "f8688b2a374572be76133cf42ff2872c7507b75e32f47f5a73a1b39bf3a65e9e"
+        },
+        {
+          "id": "lod1_r1_c0",
+          "lod": 1,
+          "row": 1,
+          "col": 0,
+          "file": "lod1/r1_c0.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -180.0,
+            0.0,
+            -135.0,
+            45.0
+          ],
+          "bytes": 11123,
+          "sha256": "e89e48d7e2de39c0832d7416f2f0e19fa14cf0ec0f09151326adeeb3112b610b"
+        },
+        {
+          "id": "lod1_r1_c1",
+          "lod": 1,
+          "row": 1,
+          "col": 1,
+          "file": "lod1/r1_c1.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -135.0,
+            0.0,
+            -90.0,
+            45.0
+          ],
+          "bytes": 32758,
+          "sha256": "ca9d10e57ce3475ce2738a1918bfb912cfb656c616172798079d655527716656"
+        },
+        {
+          "id": "lod1_r1_c2",
+          "lod": 1,
+          "row": 1,
+          "col": 2,
+          "file": "lod1/r1_c2.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            0.0,
+            -45.0,
+            45.0
+          ],
+          "bytes": 30547,
+          "sha256": "e10a37990eddc18eb6d0f7f6954b66a96b088db2929ef3644e69d036313d7e33"
+        },
+        {
+          "id": "lod1_r1_c3",
+          "lod": 1,
+          "row": 1,
+          "col": 3,
+          "file": "lod1/r1_c3.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -45.0,
+            0.0,
+            0.0,
+            45.0
+          ],
+          "bytes": 29536,
+          "sha256": "8aa94cfc10b619f3a15b7ba15fed55353a691b2424b19b97921e55f8fc90cb3e"
+        },
+        {
+          "id": "lod1_r1_c4",
+          "lod": 1,
+          "row": 1,
+          "col": 4,
+          "file": "lod1/r1_c4.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            0.0,
+            0.0,
+            45.0,
+            45.0
+          ],
+          "bytes": 52108,
+          "sha256": "fe9c68809bb120403b46b71879b7a586130929ccab832fbc3e45b898c4c856d9"
+        },
+        {
+          "id": "lod1_r1_c5",
+          "lod": 1,
+          "row": 1,
+          "col": 5,
+          "file": "lod1/r1_c5.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            45.0,
+            0.0,
+            90.0,
+            45.0
+          ],
+          "bytes": 53331,
+          "sha256": "c4df9a1328d87badbf1c335c5aed0e8316c3a6f4ce59e8d4e00f91a614c11503"
+        },
+        {
+          "id": "lod1_r1_c6",
+          "lod": 1,
+          "row": 1,
+          "col": 6,
+          "file": "lod1/r1_c6.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            90.0,
+            0.0,
+            135.0,
+            45.0
+          ],
+          "bytes": 49306,
+          "sha256": "270104257853f27fb1c38911cf054d833cddc2fe5c2ff3880633666e09bd467f"
+        },
+        {
+          "id": "lod1_r1_c7",
+          "lod": 1,
+          "row": 1,
+          "col": 7,
+          "file": "lod1/r1_c7.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            135.0,
+            0.0,
+            180.0,
+            45.0
+          ],
+          "bytes": 22415,
+          "sha256": "4651e19d9c118d37459201a2f4232eee534e80e9a15e62f7bd577e6dd43b1ebc"
+        },
+        {
+          "id": "lod1_r2_c0",
+          "lod": 1,
+          "row": 2,
+          "col": 0,
+          "file": "lod1/r2_c0.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -180.0,
+            -45.0,
+            -135.0,
+            0.0
+          ],
+          "bytes": 15101,
+          "sha256": "efdb656c9002cfe654a586f0b17f2be432694808909f308da069b2f0974e602e"
+        },
+        {
+          "id": "lod1_r2_c1",
+          "lod": 1,
+          "row": 2,
+          "col": 1,
+          "file": "lod1/r2_c1.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -135.0,
+            -45.0,
+            -90.0,
+            0.0
+          ],
+          "bytes": 9912,
+          "sha256": "c11a66d9b4f0f4ff31d4be5698b255d2543a3aad1e49b94eb07fe1a4774a6e7f"
+        },
+        {
+          "id": "lod1_r2_c2",
+          "lod": 1,
+          "row": 2,
+          "col": 2,
+          "file": "lod1/r2_c2.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            -45.0,
+            -45.0,
+            0.0
+          ],
+          "bytes": 37841,
+          "sha256": "5e1cce2c845db3953c7f22a731b01de3c24d1533788df28092eda6c950f02f7d"
+        },
+        {
+          "id": "lod1_r2_c3",
+          "lod": 1,
+          "row": 2,
+          "col": 3,
+          "file": "lod1/r2_c3.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -45.0,
+            -45.0,
+            0.0,
+            0.0
+          ],
+          "bytes": 20728,
+          "sha256": "b790ac647e391f7244d80afd0165e86d9519d27354c7981664220d49602631a6"
+        },
+        {
+          "id": "lod1_r2_c4",
+          "lod": 1,
+          "row": 2,
+          "col": 4,
+          "file": "lod1/r2_c4.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            0.0,
+            -45.0,
+            45.0,
+            0.0
+          ],
+          "bytes": 33110,
+          "sha256": "a4f3e02c619b6696a2d6e0eea2df44b6715e86dc32c72aa1b8263476f1a3fa4d"
+        },
+        {
+          "id": "lod1_r2_c5",
+          "lod": 1,
+          "row": 2,
+          "col": 5,
+          "file": "lod1/r2_c5.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            45.0,
+            -45.0,
+            90.0,
+            0.0
+          ],
+          "bytes": 22760,
+          "sha256": "ca0bec191f048ad09f2ebee1feb5007c3bed27939f1d9766b15fe0c794a992e3"
+        },
+        {
+          "id": "lod1_r2_c6",
+          "lod": 1,
+          "row": 2,
+          "col": 6,
+          "file": "lod1/r2_c6.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            90.0,
+            -45.0,
+            135.0,
+            0.0
+          ],
+          "bytes": 28212,
+          "sha256": "68094ee76560a579538ecb0964e876599a6c6609ba6a84506bc5af22524f2d01"
+        },
+        {
+          "id": "lod1_r2_c7",
+          "lod": 1,
+          "row": 2,
+          "col": 7,
+          "file": "lod1/r2_c7.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            135.0,
+            -45.0,
+            180.0,
+            0.0
+          ],
+          "bytes": 36770,
+          "sha256": "d2ffc3e94008dc691a3350ce8d9000f928418171889158e026021925000b67e6"
+        },
+        {
+          "id": "lod1_r3_c0",
+          "lod": 1,
+          "row": 3,
+          "col": 0,
+          "file": "lod1/r3_c0.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -180.0,
+            -90.0,
+            -135.0,
+            -45.0
+          ],
+          "bytes": 22730,
+          "sha256": "0dee05a4b2fbe544be8e21947473b510c41523d930b87816237cccf10aa10887"
+        },
+        {
+          "id": "lod1_r3_c1",
+          "lod": 1,
+          "row": 3,
+          "col": 1,
+          "file": "lod1/r3_c1.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -135.0,
+            -90.0,
+            -90.0,
+            -45.0
+          ],
+          "bytes": 24341,
+          "sha256": "1e04a9c7fc2ef351308f2e7f72df860b52e458ec892b68af6618ee291b837fc5"
+        },
+        {
+          "id": "lod1_r3_c2",
+          "lod": 1,
+          "row": 3,
+          "col": 2,
+          "file": "lod1/r3_c2.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            -90.0,
+            -45.0,
+            -45.0
+          ],
+          "bytes": 36002,
+          "sha256": "b61491299efc4f75a06878c9e7847a638d37fb4e03fd143db09ffdf901bad634"
+        },
+        {
+          "id": "lod1_r3_c3",
+          "lod": 1,
+          "row": 3,
+          "col": 3,
+          "file": "lod1/r3_c3.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -45.0,
+            -90.0,
+            0.0,
+            -45.0
+          ],
+          "bytes": 26925,
+          "sha256": "c0cb250510cb6d6908b420a3bd18f596947b32a5a15f6445f1744f1ce1be654c"
+        },
+        {
+          "id": "lod1_r3_c4",
+          "lod": 1,
+          "row": 3,
+          "col": 4,
+          "file": "lod1/r3_c4.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            0.0,
+            -90.0,
+            45.0,
+            -45.0
+          ],
+          "bytes": 25118,
+          "sha256": "6e575f0e7965414d466f314e36cb74972f2cc0661b5adbce3dc510cd64132617"
+        },
+        {
+          "id": "lod1_r3_c5",
+          "lod": 1,
+          "row": 3,
+          "col": 5,
+          "file": "lod1/r3_c5.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            45.0,
+            -90.0,
+            90.0,
+            -45.0
+          ],
+          "bytes": 23428,
+          "sha256": "a10f67d13f5e0643c1f6261c81971239df48f2de966a296605e324d5fca28ab8"
+        },
+        {
+          "id": "lod1_r3_c6",
+          "lod": 1,
+          "row": 3,
+          "col": 6,
+          "file": "lod1/r3_c6.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            90.0,
+            -90.0,
+            135.0,
+            -45.0
+          ],
+          "bytes": 18682,
+          "sha256": "f8a82d876b0ca8bf20a424eb42a90de0366fa6a24b58f8638b1ba088dc3d1962"
+        },
+        {
+          "id": "lod1_r3_c7",
+          "lod": 1,
+          "row": 3,
+          "col": 7,
+          "file": "lod1/r3_c7.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            135.0,
+            -90.0,
+            180.0,
+            -45.0
+          ],
+          "bytes": 35698,
+          "sha256": "a0e728cc336466b1f1e043fef1b8356f9624b192f7588a21a10ee1fe1666c416"
+        }
+      ]
+    },
+    {
+      "lod": 2,
+      "label": "Great Lakes regional corridor (NASA GIBS z=5, ~1.9 km/px)",
+      "rows": 20,
+      "cols": 40,
+      "tileWidth": 512,
+      "tileHeight": 512,
+      "minZoom": 2.2,
+      "coverage": "regional",
+      "regionNote": "Verified high-resolution NASA Blue Marble z=5 tiles covering the Great Lakes and Illinois Beach corridor (-99 to -72 deg E, 36 to 54 deg N). Regions outside this corridor remain on LOD 1 global imagery.",
+      "bounds": [
+        -99.0,
+        36.0,
+        -72.0,
+        54.0
+      ],
+      "totalBytes": 210638,
+      "tiles": [
+        {
+          "id": "lod2_r4_c9",
+          "lod": 2,
+          "row": 4,
+          "col": 9,
+          "file": "lod2/z5_r4_c9.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -99.0,
+            45.0,
+            -90.0,
+            54.0
+          ],
+          "bytes": 35411,
+          "sha256": "0499becb733f7a6752abd928557d9f44bf39ac1b14846d15773fb8b3140b4c31"
+        },
+        {
+          "id": "lod2_r4_c10",
+          "lod": 2,
+          "row": 4,
+          "col": 10,
+          "file": "lod2/z5_r4_c10.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            45.0,
+            -81.0,
+            54.0
+          ],
+          "bytes": 30115,
+          "sha256": "383cbd2b1d6a3ef186c87040427d112cac18ed510e471312572378c07e857c81"
+        },
+        {
+          "id": "lod2_r4_c11",
+          "lod": 2,
+          "row": 4,
+          "col": 11,
+          "file": "lod2/z5_r4_c11.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -81.0,
+            45.0,
+            -72.0,
+            54.0
+          ],
+          "bytes": 35344,
+          "sha256": "53fb1505592c68b0c743c9db8ddbe5201751fb1975d8bb7e00019d6271c78ab0"
+        },
+        {
+          "id": "lod2_r5_c9",
+          "lod": 2,
+          "row": 5,
+          "col": 9,
+          "file": "lod2/z5_r5_c9.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -99.0,
+            36.0,
+            -90.0,
+            45.0
+          ],
+          "bytes": 36635,
+          "sha256": "a41da7ca2d3b015f1c98fc73989d214e126d7cd7d119fef940ae2ce99e2cd989"
+        },
+        {
+          "id": "lod2_r5_c10",
+          "lod": 2,
+          "row": 5,
+          "col": 10,
+          "file": "lod2/z5_r5_c10.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -90.0,
+            36.0,
+            -81.0,
+            45.0
+          ],
+          "bytes": 38389,
+          "sha256": "70f2e7a67d828c4c26b6149c89d5d22672eb5e72a983262d2587a8ebeb28f8c5"
+        },
+        {
+          "id": "lod2_r5_c11",
+          "lod": 2,
+          "row": 5,
+          "col": 11,
+          "file": "lod2/z5_r5_c11.jpg",
+          "width": 512,
+          "height": 512,
+          "bounds": [
+            -81.0,
+            36.0,
+            -72.0,
+            45.0
+          ],
+          "bytes": 34744,
+          "sha256": "1b506c7c736da89a0639eb8e49bf66ab12927dfa16aec8a02f7d6585672a1805"
+        }
+      ]
+    }
+  ],
+  "totalBytes": 1319867,
+  "sourceTileCount": 56,
+  "sourceDigestSha256": "9c286287d4adf78fab0fdd62dc6441b6faf4a0c9c772cb805180672df99958d6"
+}

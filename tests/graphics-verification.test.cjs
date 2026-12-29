@@ -278,7 +278,7 @@ test('context loss triggers explicit callback and clean GPU resource disposal in
   const tex = new Uint8Array(GlobeCore.COLS * GlobeCore.ROWS * 4);
   const gr = GlobeRender.webglRenderer(GlobeCore, globeCanvas, tex);
   gr.dispose();
-  assert.equal(globeDeletes, 5);
+  assert.equal(globeDeletes, 7);
   globeLost = true;
   assert.throws(() => gr.draw(GlobeCore.view(42, -87, 1)), /context lost/i);
 });

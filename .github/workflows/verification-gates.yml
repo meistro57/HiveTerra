@@ -20,8 +20,16 @@ jobs:
       - name: Node core, solver, tile & verification tests
         run: node --test tests/*.test.cjs
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: python -m pip install -r requirements-test.txt
+
       - name: Python data, importer & format tests
-        run: python3 -m unittest discover -s tests -v
+        run: python -m unittest discover -s tests -v
 
       - name: Experiment unit tests (landscape & ocean-lab)
         run: |

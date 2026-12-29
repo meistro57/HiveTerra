@@ -46,9 +46,28 @@
     </div>
 
     <div class="earth-headline">
-      <span class="eyebrow">GEBCO 2025 · 0.5° GLOBAL ATLAS · <span id="obsBackendPill" data-mode="gpu">Earth WebGL</span></span>
+      <span class="eyebrow">NASA BLUE MARBLE · GEBCO 2025 · <span id="obsBackendPill" data-mode="gpu">Earth WebGL</span> · <span id="obsLodPill">LOD 0 base</span></span>
       <p id="obsCoordReadout" class="coord-line">42.43° N · 87.80° W · UTM 16N E434000 N4697900</p>
     </div>
+
+    <div id="obsLayerBar" class="orbital-layer-bar" role="toolbar" aria-label="Orbital Earth visual layers and lighting">
+      <div class="layer-group" role="group" aria-label="Surface layer">
+        <button id="obsLayerNatural" type="button" class="layer-btn" data-layer="natural" aria-pressed="true">Natural</button>
+        <button id="obsLayerElevation" type="button" class="layer-btn" data-layer="elevation" aria-pressed="false">Elevation</button>
+        <button id="obsLayerHybrid" type="button" class="layer-btn" data-layer="hybrid" aria-pressed="false">Hybrid</button>
+      </div>
+      <div class="layer-group" role="group" aria-label="Orbital lighting">
+        <button id="obsLightDay" type="button" class="layer-btn" data-lighting="daylight" aria-pressed="true">Daylight</button>
+        <button id="obsLightTerminator" type="button" class="layer-btn" data-lighting="terminator" aria-pressed="false">Terminator</button>
+        <button id="obsLightFlat" type="button" class="layer-btn" data-lighting="flat" aria-pressed="false">Flat</button>
+      </div>
+      <div class="layer-group" role="group" aria-label="Atmospheric and coverage overlays">
+        <button id="obsCloudsToggle" type="button" class="layer-btn" aria-pressed="true" title="Illustrative procedural orbital clouds — not live weather">Clouds</button>
+        <button id="obsCoverageToggle" type="button" class="layer-btn" aria-pressed="true" title="Show verified survey and LOD 2 coverage boundaries">Coverage</button>
+      </div>
+    </div>
+
+    <p id="obsImageryAttrib" class="orbital-attrib">Imagery: NASA Blue Marble (2004, Public Domain) · Clouds: procedural (not live weather) · Elevation: GEBCO 2025 (0.5°)</p>
 
     <aside id="obsRegionCard" class="region-card" aria-label="Selected region">
       <div class="region-card-head">
@@ -235,6 +254,7 @@
 
 <script src="globe-core.js"></script>
 <script src="globe-geo.js"></script>
+<script src="globe-imagery.js"></script>
 <script src="globe-render.js"></script>
 <script src="solver.js"></script>
 <script src="terrain.js"></script>

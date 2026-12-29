@@ -1,0 +1,94 @@
+{
+  "status": "PASS",
+  "timingClass": "software-headless (SwiftShader — correctness & regression only, NOT native hardware GPU FPS)",
+  "executionMode": "software",
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "initMs": 1050,
+  "initialPayloadBytes": 1680309,
+  "imageryInitialBytes": 823233,
+  "desktopOverflowPx": 0,
+  "mobileOverflowPx": 0,
+  "timings": {
+    "count": 20,
+    "totalMs": 1000,
+    "minMs": 33.3,
+    "meanMs": 50,
+    "p50Ms": 50,
+    "p95Ms": 66.7,
+    "p99Ms": 66.7,
+    "maxMs": 66.7,
+    "browserFps": 20,
+    "p50Fps": 20
+  },
+  "lod2Verified": {
+    "loadedLod2": 6,
+    "totalLod2": 6,
+    "hasDetailTexture": true,
+    "textureBytes": 15716864,
+    "estimatedMaxAtlasBytes": 14680064
+  },
+  "lowPowerVerified": {
+    "backend": "canvas2d",
+    "pill": "Low-power Canvas2D",
+    "cpuW": 480,
+    "cpuH": 281
+  },
+  "pixels": {
+    "natural": {
+      "meanR": 23.8,
+      "meanG": 35.7,
+      "meanB": 49.5,
+      "meanL": 34.2,
+      "stdL": 34.8,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 107
+    },
+    "elevation": {
+      "meanR": 29.9,
+      "meanG": 52.2,
+      "meanB": 65.1,
+      "meanL": 48.4,
+      "stdL": 46.3,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 122
+    },
+    "terminator": {
+      "meanR": 20.5,
+      "meanG": 31.1,
+      "meanB": 44.3,
+      "meanL": 29.8,
+      "stdL": 34.3,
+      "nonZeroRatio": 0.998,
+      "distinctBuckets": 106
+    },
+    "lod2GreatLakes": {
+      "meanR": 37.2,
+      "meanG": 46.4,
+      "meanB": 47,
+      "meanL": 44.5,
+      "stdL": 29.3,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 78
+    },
+    "antimeridian": {
+      "meanR": 23.9,
+      "meanG": 33.5,
+      "meanB": 52.2,
+      "meanL": 32.8,
+      "stdL": 30.9,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 83
+    },
+    "lowPowerCanvas2D": {
+      "meanR": 22.5,
+      "meanG": 33.5,
+      "meanB": 46.4,
+      "meanL": 32.1,
+      "stdL": 35.6,
+      "nonZeroRatio": 1,
+      "distinctBuckets": 97
+    }
+  },
+  "consoleErrors": 0,
+  "pageErrors": 0
+}

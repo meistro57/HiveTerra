@@ -7,6 +7,7 @@
 
   var core = window.HiveTerraGlobe || null;
   var geo = window.HiveTerraGlobeGeo || null;
+  var imagery = window.HiveTerraGlobeImagery || null;
   var render = window.HiveTerraGlobeRender || null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -35,6 +36,9 @@
 
   var manifest = null;
   var streamer = null;
+  var imageryStreamer = null;
+  var lastImageryPayload = null;
+  var imageryDirty = false;
   var values = null;
   var texture = null;
   var renderer = null;
@@ -44,9 +48,22 @@
   var opticalScale = 1;
   var activeTransition = null;
   var hoverCoord = null;
+  var lastCloudTickMs = 0;
 
-  // Frame North America & Lake Michigan prominently on initial observatory arrival.
-  var v = core ? core.view(35.5, -76.0, 1.18) : { lat: 35.5, lon: -76.0, zoom: 1.18 };
+  var reqLayer = params.get('layer');
+  var reqLight = params.get('lighting');
+  var visualOpts = {
+    layer: (reqLayer === 'elevation' || reqLayer === 'hybrid' || reqLayer === 'natural') ? reqLayer : 'natural',
+    lighting: (reqLight === 'terminator' || reqLight === 'flat' || reqLight === 'daylight') ? reqLight : 'daylight',
+    clouds: params.get('clouds') === '0' ? false : true,
+    cloudPhase: 0.42,
+    atmosphere: true,
+    starfield: true
+  };
+  var showCoverage = params.get('coverage') !== '0';
+
+  // Default orbital framing: full Earth with breathing room, North America & Lake Michigan prominently lit.
+  var v = core ? core.view(34.0, -78.0, 1.0) : { lat: 34.0, lon: -78.0, zoom: 1.0 };
   var selected = geo && geo.REGIONS && geo.REGIONS[0]
     ? { lat: geo.REGIONS[0].lat, lon: geo.REGIONS[0].lon, region: true, regionId: geo.REGIONS[0].id }
     : null;
@@ -121,6 +138,83 @@
     }
   }
 
+  function syncRendererVisualState(forceUpload) {
+    if (!renderer) return;
+    if (renderer.setOptions) renderer.setOptions(visualOpts);
+    if (lastImageryPayload && (forceUpload || imageryDirty)) {
+      imageryDirty = false;
+      if (renderer.setImagery && lastImageryPayload.atlasCanvas) {
+        renderer.setImagery(lastImageryPayload.atlasCanvas);
+      }
+      if (renderer.setDetailImagery) {
+        renderer.setDetailImagery(
+          lastImageryPayload.detailCanvas,
+          lastImageryPayload.detailBounds,
+          lastImageryPayload.detailReady
+        );
+      }
+    }
+  }
+
+  function updateLayerButtons() {
+    var layerMap = {
+      obsLayerNatural: 'natural',
+      obsLayerElevation: 'elevation',
+      obsLayerHybrid: 'hybrid'
+    };
+    Object.keys(layerMap).forEach(function (id) {
+      var el = $(id);
+      if (el) el.setAttribute('aria-pressed', String(visualOpts.layer === layerMap[id]));
+    });
+    var lightMap = {
+      obsLightDay: 'daylight',
+      obsLightTerminator: 'terminator',
+      obsLightFlat: 'flat'
+    };
+    Object.keys(lightMap).forEach(function (id) {
+      var el = $(id);
+      if (el) el.setAttribute('aria-pressed', String(visualOpts.lighting === lightMap[id]));
+    });
+    var cloudsBtn = $('obsCloudsToggle');
+    if (cloudsBtn) cloudsBtn.setAttribute('aria-pressed', String(visualOpts.clouds));
+    var covBtn = $('obsCoverageToggle');
+    if (covBtn) covBtn.setAttribute('aria-pressed', String(showCoverage));
+
+    var lodPill = $('obsLodPill');
+    var attrib = $('obsImageryAttrib');
+    if (lodPill) {
+      if (visualOpts.layer === 'elevation') {
+        lodPill.textContent = 'GEBCO 0.5°';
+      } else if (imageryStreamer) {
+        var st = imageryStreamer.getStats();
+        if (st.activeLod >= 2 && st.loadedLod2 > 0) {
+          lodPill.textContent = 'LOD 2 Great Lakes (' + st.loadedLod2 + '/' + st.totalLod2 + ')';
+        } else if (st.loadedLod1 > 0) {
+          lodPill.textContent = 'LOD 1 global (' + st.loadedLod1 + '/' + st.totalLod1 + ')';
+        } else if (st.baseLoaded) {
+          lodPill.textContent = 'LOD 0 offline base';
+        } else {
+          lodPill.textContent = 'Loading imagery…';
+        }
+      } else {
+        lodPill.textContent = 'GEBCO 0.5° fallback';
+      }
+    }
+    if (attrib) {
+      var cloudNote = visualOpts.clouds ? ' · Clouds: procedural (not live weather)' : ' · Clouds: off';
+      var layerNote = visualOpts.layer === 'elevation'
+        ? 'Elevation: GEBCO 2025 (0.5°, WGS84/MSL)'
+        : (visualOpts.layer === 'hybrid'
+          ? 'Hybrid: NASA Blue Marble (2004, Public Domain) + GEBCO 2025 (0.5°)'
+          : 'Imagery: NASA Blue Marble (2004, Public Domain) · Elevation: GEBCO 2025 (0.5°)');
+      attrib.textContent = layerNote + cloudNote;
+    }
+    if (document.body) {
+      document.body.dataset.earthLayer = visualOpts.layer;
+      document.body.dataset.earthLighting = visualOpts.lighting;
+    }
+  }
+
   function fallbackCPU() {
     if (!core || !render || !cpu || !texture) return;
     if (renderer && renderer.dispose) try { renderer.dispose(); } catch (_) {}
@@ -128,6 +222,7 @@
     if (gpu) gpu.hidden = true;
     cpu.hidden = false;
     renderer = render.canvasRenderer(core, cpu, texture);
+    syncRendererVisualState(true);
     updateBackendBadge();
   }
 
@@ -143,6 +238,7 @@
       usingCPU = false;
       if (gpu) gpu.hidden = false;
       if (cpu) cpu.hidden = true;
+      syncRendererVisualState(true);
       updateBackendBadge();
     } catch (_) {
       fallbackCPU();
@@ -200,7 +296,35 @@
     }
     overlay.restore();
 
-    // Draw verified registered survey coverage brackets & beacon.
+    // Draw verified registered survey coverage brackets & beacon (when Coverage overlay is enabled).
+    if (!showCoverage) return;
+
+    // Subtle dashed outline of verified LOD 2 Great Lakes imagery corridor when zoomed in.
+    if (v.zoom >= 2.0 && imageryStreamer) {
+      var st = imageryStreamer.getStats();
+      if (st.lod2Bounds && st.lod2Bounds.length === 4) {
+        var bnd = st.lod2Bounds;
+        var corners = [
+          projectScaled(bnd[3], bnd[0], s),
+          projectScaled(bnd[3], bnd[2], s),
+          projectScaled(bnd[1], bnd[2], s),
+          projectScaled(bnd[1], bnd[0], s)
+        ];
+        if (corners.every(function (c) { return c.visible; })) {
+          overlay.save();
+          overlay.setLineDash([5, 5]);
+          overlay.strokeStyle = 'rgba(125, 224, 255, 0.42)';
+          overlay.lineWidth = 1.25;
+          overlay.beginPath();
+          overlay.moveTo(corners[0].x, corners[0].y);
+          for (var ci = 1; ci < 4; ci++) overlay.lineTo(corners[ci].x, corners[ci].y);
+          overlay.closePath();
+          overlay.stroke();
+          overlay.restore();
+        }
+      }
+    }
+
     var regions = (geo && geo.REGIONS) ? geo.REGIONS : [core.REGION];
     for (var i = 0; i < regions.length; i++) {
       var reg = regions[i];
@@ -331,9 +455,14 @@
   }
 
   function requestVisibleBands() {
-    if (!streamer || !stage) return;
-    var s = size();
-    streamer.requestVisible(v, s.w, s.h);
+    if (streamer && stage) {
+      var s = size();
+      streamer.requestVisible(v, s.w, s.h);
+    }
+    if (imageryStreamer && visualOpts.layer !== 'elevation') {
+      imageryStreamer.updateView(v, { maxLod: usingCPU ? 1 : 2 });
+      updateLayerButtons();
+    }
   }
 
   function paint(now) {
@@ -352,6 +481,18 @@
         redraw();
       }
     }
+    if (visualOpts.clouds && !reducedMotion && !usingCPU) {
+      if (lastCloudTickMs > 0) {
+        var dtSec = Math.min(0.1, Math.max(0, (now - lastCloudTickMs) / 1000));
+        visualOpts.cloudPhase = (visualOpts.cloudPhase + dtSec * 0.008) % (Math.PI * 2);
+        if (renderer.setOptions) renderer.setOptions({ cloudPhase: visualOpts.cloudPhase });
+      }
+      lastCloudTickMs = now;
+      redraw();
+    } else {
+      lastCloudTickMs = 0;
+    }
+    if (imageryDirty) syncRendererVisualState(false);
     var s = fit();
     try {
       renderer.draw(v, opticalScale);
@@ -546,6 +687,71 @@
     });
   }
 
+  function loadImageryData() {
+    if (!imagery) return;
+    fetch('data/earth-imagery/manifest.json').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (m) {
+      imagery.validateManifest(m);
+      var compact = (window.innerWidth && window.innerWidth <= 840) || forceLowPower;
+      imageryStreamer = imagery.createImageryStreamer(m, {
+        baseUrl: 'data/earth-imagery/',
+        maxConcurrent: 4,
+        maxCachedTiles: compact ? 16 : 24,
+        maxCacheBytes: compact ? 2 * 1024 * 1024 : 4 * 1024 * 1024,
+        atlasWidth: compact ? 1024 : 2048,
+        atlasHeight: compact ? 512 : 1024,
+        onUpdate: function (payload) {
+          lastImageryPayload = payload;
+          imageryDirty = true;
+          updateLayerButtons();
+          redraw();
+        }
+      });
+      imageryStreamer.loadBase().then(function () {
+        requestVisibleBands();
+      });
+    }).catch(function () {
+      // Graceful offline fallback: stay on GEBCO scientific elevation layer.
+      visualOpts.layer = 'elevation';
+      syncRendererVisualState();
+      updateLayerButtons();
+      redraw();
+    });
+  }
+
+  function setLayer(nextLayer) {
+    if (nextLayer !== 'natural' && nextLayer !== 'elevation' && nextLayer !== 'hybrid') return;
+    visualOpts.layer = nextLayer;
+    syncRendererVisualState();
+    updateLayerButtons();
+    requestVisibleBands();
+    redraw();
+  }
+
+  function setLighting(nextLight) {
+    if (nextLight !== 'daylight' && nextLight !== 'terminator' && nextLight !== 'flat') return;
+    visualOpts.lighting = nextLight;
+    syncRendererVisualState();
+    updateLayerButtons();
+    redraw();
+  }
+
+  function setClouds(on) {
+    visualOpts.clouds = Boolean(on);
+    lastCloudTickMs = 0;
+    syncRendererVisualState();
+    updateLayerButtons();
+    redraw();
+  }
+
+  function setCoverage(on) {
+    showCoverage = Boolean(on);
+    updateLayerButtons();
+    redraw();
+  }
+
   function loadGlobeData() {
     if (!core || !render || !stage) return;
     fetch('data/globe/manifest.json').then(function (r) {
@@ -612,7 +818,33 @@
     if (focusBtn) focusBtn.addEventListener('click', focusIllinoisBeach);
     if (zoomInBtn) zoomInBtn.addEventListener('click', function () { if (core) setView(core.view(v.lat, v.lon, v.zoom * 1.38)); });
     if (zoomOutBtn) zoomOutBtn.addEventListener('click', function () { if (core) setView(core.view(v.lat, v.lon, v.zoom / 1.38)); });
-    if (resetBtn) resetBtn.addEventListener('click', function () { if (core) setView(core.view(35.5, -76.0, 1.18)); });
+    if (resetBtn) resetBtn.addEventListener('click', function () { if (core) setView(core.view(34.0, -78.0, 1.0)); });
+    var layerBtns = [
+      ['obsLayerNatural', 'natural'],
+      ['obsLayerElevation', 'elevation'],
+      ['obsLayerHybrid', 'hybrid']
+    ];
+    layerBtns.forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.addEventListener('click', function () { setLayer(pair[1]); });
+    });
+    var lightBtns = [
+      ['obsLightDay', 'daylight'],
+      ['obsLightTerminator', 'terminator'],
+      ['obsLightFlat', 'flat']
+    ];
+    lightBtns.forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.addEventListener('click', function () { setLighting(pair[1]); });
+    });
+    var cloudsBtn = $('obsCloudsToggle');
+    if (cloudsBtn) cloudsBtn.addEventListener('click', function () { setClouds(!visualOpts.clouds); });
+    var covBtn = $('obsCoverageToggle');
+    if (covBtn) covBtn.addEventListener('click', function () { setCoverage(!showCoverage); });
+    window.addEventListener('pagehide', function () {
+      if (imageryStreamer) imageryStreamer.dispose();
+      if (renderer && renderer.dispose) try { renderer.dispose(); } catch (_) {}
+    });
     if (lowPowerBtn) {
       lowPowerBtn.addEventListener('click', function () {
         forceLowPower = !(forceLowPower || usingCPU);
@@ -654,15 +886,26 @@
         globeBackend: usingCPU ? 'canvas2d' : 'webgl',
         reducedMotion: reducedMotion,
         forceLowPower: forceLowPower,
+        layer: visualOpts.layer,
+        lighting: visualOpts.lighting,
+        clouds: visualOpts.clouds,
+        showCoverage: showCoverage,
         view: { lat: v.lat, lon: v.lon, zoom: v.zoom },
         selected: selected,
         globeFrames: drawCount,
         streaming: streamer ? streamer.getStats() : null,
+        imagery: imageryStreamer ? imageryStreamer.getStats() : null,
+        rendererDiagnostics: renderer && renderer.getDiagnostics ? renderer.getDiagnostics() : null,
         app: window.__HIVETERRA_APP__ ? window.__HIVETERRA_APP__.getState() : null
       };
     },
     setMode: setMode,
     setDrawer: setDrawer,
+    setLayer: setLayer,
+    setLighting: setLighting,
+    setClouds: setClouds,
+    setCoverage: setCoverage,
+    setView: function (lat, lon, zoom) { if (core) setView(core.view(lat, lon, zoom)); },
     focusRegion: focusIllinoisBeach,
     flyToShoreline3D: flyToShoreline3D,
     setLowPower: function (on) {
@@ -678,9 +921,11 @@
 
   bindChrome();
   bindGlobeInput();
+  updateLayerButtons();
   setDrawer(drawerOpen);
   setMode(initialMode);
   loadGlobeData();
+  loadImageryData();
   if (forceLowPower) {
     // Wait a tick for app.js to boot and apply low-power CPU path cleanly.
     setTimeout(function () {

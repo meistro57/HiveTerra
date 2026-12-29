@@ -150,6 +150,7 @@ python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
 node tests/atlas_navigation_audit.mjs
 node tests/observatory_browser_audit.mjs
+node tests/cinematic_earth_audit.mjs
 # Mission 013 repeatable build-lock, water-ledger invariance, context-loss & cross-view visual gate:
 node scripts/verify_graphics.mjs --skip-browser
 node scripts/verify_graphics.mjs --rebuild-check

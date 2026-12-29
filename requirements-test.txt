@@ -1,0 +1,3 @@
+# Required for the offline NASA imagery importer and its tests.
+# Install with: python -m pip install -r requirements-test.txt
+Pillow==13.0.0

@@ -342,6 +342,67 @@ body.observatory-cockpit main.cockpit-stage {
   backdrop-filter: blur(10px);
 }
 
+/* Mission 017: Compact orbital layer & lighting toolbar + unobtrusive attribution */
+.orbital-layer-bar {
+  position: absolute;
+  top: 62px;
+  left: 20px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 340px;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(7, 17, 29, 0.78);
+  border: 1px solid rgba(132, 189, 212, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+}
+.layer-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(4, 12, 22, 0.72);
+  border: 1px solid rgba(132, 189, 212, 0.14);
+}
+.layer-btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a9c5d3;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.layer-btn:hover { color: #eef8fc; background: rgba(42, 86, 114, 0.32); }
+.layer-btn[aria-pressed="true"] {
+  background: rgba(31, 90, 120, 0.88);
+  border-color: rgba(110, 200, 226, 0.52);
+  color: #f4fbff;
+  font-weight: 600;
+}
+.orbital-attrib {
+  position: absolute;
+  top: 192px;
+  left: 22px;
+  z-index: 5;
+  max-width: 280px;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.38;
+  color: rgba(169, 197, 211, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  text-align: left;
+}
+
 /* Scientific Inspection Mode (Full-viewport Pan/Zoom 2D Solver Map) */
 .inspect-stage {
   position: absolute;
@@ -619,6 +680,16 @@ body.observatory-cockpit main.cockpit-stage {
   .caveat-micro { display: none; }
   .globe-zoom-pad { left: 10px; bottom: auto; top: 56px; }
   .globe-zoom-pad button { width: 32px; height: 32px; font-size: 14px; }
+  .orbital-layer-bar {
+    top: 56px;
+    left: 50px;
+    right: 10px;
+    justify-content: flex-start;
+    padding: 4px;
+    gap: 4px;
+  }
+  .layer-btn { padding: 4px 7px; font-size: 10.5px; }
+  .orbital-attrib { display: none; }
 
   .inspect-stage { padding: 78px 8px 136px; }
   .inspect-hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
