@@ -35,6 +35,12 @@ water volume or navigation. Shading is not calibrated optics, a physical wave
 or current model, or a validated flood forecast. See
 [rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
 
+## 3D Shoreline Observatory
+
+[Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Orbit the measured Illinois Beach terrain, approach the shore, reveal the lakebed and explore hypothetical boundary levels with the existing regional solver. Rendering-only relief exaggeration and procedural elevation tint are visibly labelled, and the numerical water ledger is preserved. This independent WebGL2 view requires a compatible GPU; the existing map and globe remain available. See [build and scientific limitations](experiments/landscape/README.md).
+
+![Rendered Shoreline Observatory desktop preview](docs/shoreline-preview.jpg)
+
 ## Layout
 
 - `HiveTerra/index.html` — regional UI and controls

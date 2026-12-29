@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#13282f">
+<title>HiveTerra | Shoreline Observatory</title>
+<link rel="stylesheet" href="landscape.css">
+</head>
+<body data-backend="starting">
+<header>
+  <div class="brand"><a href="../index.html">HIVETERRA</a><span class="pipe"></span><span>Shoreline observatory</span></div>
+  <nav aria-label="Other HiveTerra views"><a href="../globe.html">Earth atlas</a><a href="../index.html">Flow map</a><a href="../ocean-lab/">Offshore lab</a></nav>
+</header>
+<main>
+<section id="viewport" aria-label="Interactive survey terrain">
+  <canvas id="scene" tabindex="0" aria-label="3D shoreline. Drag to orbit, scroll to zoom, arrow keys to pan."></canvas>
+  <div class="scene-title">
+    <span class="eyebrow">Survey 01 · Lake Michigan</span>
+    <h1>Illinois Beach</h1>
+    <p>2012 historical elevation survey<br>1.2 × 1.0 km · 20 m samples</p>
+  </div>
+  <div class="hud" aria-live="polite"><span id="status">Loading measured terrain…</span><div class="metric"><small>Boundary level</small><strong id="boundary">—</strong><span id="delta">—</span></div><div class="small-metrics"><span><small>Wet cells</small><b id="wet">—</b></span><span><small>Elapsed</small><b id="elapsed">—</b></span></div></div>
+  <div id="loading" class="notice">Opening the survey…</div>
+  <div id="error" class="notice" hidden>3D graphics are unavailable. <a href="../index.html">Open the regional flow map.</a></div>
+  <div class="view-tools"><button id="bathymetry" type="button" aria-pressed="false">Reveal lakebed</button><button id="coast" type="button">Coastal view</button><button id="home" type="button">Home view</button></div>
+  <div class="legend"><span class="swatch shallow"></span>Shallow water <span class="swatch deep"></span>Deep water <span class="swatch land"></span>Elevation tint</div>
+</section>
+<section class="controls" aria-label="Simulation and appearance">
+  <div class="control-group">
+    <div class="group-title"><h2>Water level</h2><span>Hypothetical IGLD85</span></div>
+    <label>Target level <output id="targetValue">176.0 m</output><input id="target" type="range" min="166" max="196" step=".1" value="176"></label>
+    <div class="split"><label>Rise / fall (m/h) <output id="rateValue">5.0</output><input id="rate" type="range" step=".1" min="0" max="5" value="5"></label>
+    <label>Time multiplier <output id="playbackValue">600×</output><input id="playback" type="range" min="60" max="3600" step="60" value="600"></label></div>
+    <div class="actions"><button id="run" class="primary" aria-pressed="false">Run</button><button id="initialize" title="Initialize connected water at the selected hypothetical level, not a time-evolved simulation">Initialize target</button><button id="reset">Reset datum</button></div>
+  </div>
+  <div class="control-group">
+    <div class="group-title"><h2>View</h2><span>Rendering only</span></div>
+    <label>Vertical exaggeration <output id="scaleValue">5×</output><select id="exaggeration"><option value="1">True scale</option><option value="3">3×</option><option value="5" selected>5× relief</option><option value="10">10× relief</option></select></label>
+    <label>Sun elevation <input id="sun" type="range" min=".12" max="1.35" step=".02" value=".55"></label>
+    <label>Render quality<select id="quality"><option value="pocket">Pocket</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
+  </div>
+  <div class="control-group evidence">
+    <div class="group-title"><h2>Survey &amp; solver</h2></div>
+    <dl><dt>Simulated water</dt><dd id="volume">—</dd><dt>Volume residual</dt><dd id="residual">—</dd><dt>Reference</dt><dd>176 m chart datum</dd><dt>Source</dt><dd><a id="source" href="https://www.fisheries.noaa.gov/inport/item/64447" target="_blank" rel="noopener">NOAA / USACE</a></dd></dl>
+    <p>Survey palette and ripples are illustrative. Water follows the existing redistribution model, not validated hydraulics. No current water observation.</p>
+  </div>
+</section>
+</main>
+<footer>Drag to orbit · scroll or pinch to zoom · arrow keys to pan <span>Terrain remains immutable · 5 no-data cells omitted · not a flood forecast.</span></footer>
+<script src="../solver.js"></script><script src="../terrain.js"></script><script type="module" src="landscape.bundle.js"></script>
+</body>
+</html>
