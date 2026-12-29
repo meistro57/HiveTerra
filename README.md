@@ -130,7 +130,12 @@ python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
 node tests/atlas_navigation_audit.mjs
 node tests/observatory_browser_audit.mjs
+# Mission 013 repeatable build-lock, water-ledger invariance, context-loss & cross-view visual gate:
+node scripts/verify_graphics.mjs --skip-browser
+node scripts/verify_graphics.mjs --rebuild-check
 ```
+
+See [docs/graphics-verification.md](docs/graphics-verification.md) for execution-mode classification (`native-gpu`, `software`, `unsupported-gpu`, `fallback`), golden visual contracts, software-headless reports, and the real-hardware operator checklist (A5000, RTX 3050 laptop, mobile, Raspberry Pi).
 
 Python checks the synthetic grid, asset contract and offline GDAL import fixtures. Node tests the actual
 JS solver (including water accounting, barrier/overflow, bounds, source

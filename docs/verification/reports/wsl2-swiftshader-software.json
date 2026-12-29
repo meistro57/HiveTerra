@@ -1,0 +1,421 @@
+{
+  "schema": "hiveterra-graphics-verification-v1",
+  "timestamp": "2026-12-29T20:16:14.852Z",
+  "deviceLabel": "WSL2 Linux Headless Chromium (SwiftShader software)",
+  "host": {
+    "platform": "linux",
+    "arch": "x64",
+    "release": "6.6.87.2-microsoft-standard-WSL2",
+    "cpus": 24,
+    "nodeVersion": "v26.9.0"
+  },
+  "status": "PASS",
+  "buildLockGate": {
+    "ok": true,
+    "errors": [],
+    "experiments": [
+      {
+        "name": "landscape",
+        "lockfileValid": true,
+        "pinnedDependencies": true,
+        "bundleExists": true,
+        "bundleBytes": 638075,
+        "bundleSha256": "69fd0c3c4f997e8dc4924956129aafdc43fbfea5a382dd1027320a2697431634",
+        "lockfileSha256": "a030d774d45ab663bcd9dc300fb69dca82d6658e686e082456a718629e7fb87d",
+        "rebuildStatus": "verified-identical"
+      },
+      {
+        "name": "ocean-lab",
+        "lockfileValid": true,
+        "pinnedDependencies": true,
+        "bundleExists": true,
+        "bundleBytes": 308670,
+        "bundleSha256": "abecbb42d0dcc31ba8693412fecc79194ea38722df6344061ac842ad37efe6ab",
+        "lockfileSha256": "b13ff9502920092cba50e3350317946ed614a5309ebf00fbe1da7345b32b7353",
+        "rebuildStatus": "skipped (node_modules not installed; run npm ci offline/local to rebuild-diff)"
+      }
+    ],
+    "checkedHtml": [
+      {
+        "path": "HiveTerra/index.html",
+        "sha256": "03e636391e51e1433458df6aa221609e3ea66bdff37e47b300a0ce73a50b4474"
+      },
+      {
+        "path": "HiveTerra/globe.html",
+        "sha256": "68a16bf19ececd18483bc33af388bb8c90496b9977508726ff369a65f24ac752"
+      },
+      {
+        "path": "HiveTerra/regions.html",
+        "sha256": "f0d8610896d44cc672ef2eb88a104d6250af70a12f2fd5fb04adb8eee03d5169"
+      },
+      {
+        "path": "HiveTerra/landscape/index.html",
+        "sha256": "34b2f782e9df3da49bbed5de3b711bc410052f31764cce62c6d2c20279cd24c9"
+      },
+      {
+        "path": "HiveTerra/ocean-lab/index.html",
+        "sha256": "77d4cb529c5d54be01f109fb323d7833ddf57c3008359a0a94f5e4c2f672c2f0"
+      }
+    ],
+    "dataDigests": [
+      {
+        "path": "HiveTerra/data/lake-michigan-illinois-beach.json",
+        "sha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8",
+        "bytes": 63044
+      },
+      {
+        "path": "HiveTerra/data/globe/manifest.json",
+        "sha256": "f929a44aa8809d4e7bc3a938fa321d27d968613f2be3538663f9142d37f8bfbd",
+        "bytes": 1954
+      },
+      {
+        "path": "HiveTerra/data/coastal-tiles/manifest.json",
+        "sha256": "b04cc94596ba181010381e320d394c3d12f8ce24eb0e3f560530dcdf6e53cffb",
+        "bytes": 5172
+      },
+      {
+        "path": "HiveTerra/data/lake-michigan-region.json",
+        "sha256": "55046a7491c99963afab5f5c2a8bef708de2f4cd9e9aaf2583c3e3ea39e35029",
+        "bytes": 8661
+      }
+    ]
+  },
+  "waterLedgerGate": {
+    "ok": true,
+    "errors": [],
+    "results": [
+      {
+        "scenario": "storm-surge (+0.5 m)",
+        "integratedSeconds": 468.8598034575218,
+        "qualitiesChecked": [
+          "high",
+          "balanced",
+          "performance",
+          "auto"
+        ],
+        "identical": true,
+        "ledger": {
+          "elapsed": 468.8598034575218,
+          "level": 176.06511941714695,
+          "targetLevel": 176.5,
+          "totalVolume": 2747495.831149268,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 1172.1495086437349,
+          "sourceRemoved": 0,
+          "boundaryOut": 0,
+          "residual": -9.313225746154785e-10
+        }
+      },
+      {
+        "scenario": "ice-melt (+0.8 m)",
+        "integratedSeconds": 468.8598034575218,
+        "qualitiesChecked": [
+          "high",
+          "balanced",
+          "performance",
+          "auto"
+        ],
+        "identical": true,
+        "ledger": {
+          "elapsed": 468.8598034575218,
+          "level": 176.06511941714695,
+          "targetLevel": 176.8,
+          "totalVolume": 2747495.831149268,
+          "initialVolume": 2746323.681640625,
+          "sourceAdded": 1172.1495086437349,
+          "sourceRemoved": 0,
+          "boundaryOut": 0,
+          "residual": -9.313225746154785e-10
+        }
+      }
+    ]
+  },
+  "browserSuite": {
+    "status": "PASS",
+    "hardwareClass": "software-headless / non-native (correctness & regression only — NOT native hardware GPU FPS)",
+    "executionModesObserved": [
+      "software",
+      "unsupported-gpu"
+    ],
+    "maxFramesPerView": 24,
+    "hostGraphicsProbe": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+      "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "webglVendor": "Google Inc. (Google)",
+      "webgl2Available": true,
+      "webgpuAvailable": true,
+      "webgpuAdapterInfo": null
+    },
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "views": [
+      {
+        "view": "regional-2d",
+        "route": "/index.html?mode=inspect",
+        "executionMode": "software",
+        "backend": "webgl2",
+        "rendererName": "WebGL2",
+        "rendererString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "quality": "high",
+        "initMs": 496,
+        "canvasDimensions": {
+          "display": "718x598",
+          "gpuOffscreen": "718x598"
+        },
+        "drawMetrics": {
+          "passes": 1,
+          "note": "1 fullscreen WebGL2 water shader pass + Canvas2D blit"
+        },
+        "timings": {
+          "count": 24,
+          "totalMs": 400,
+          "minMs": 16.6,
+          "meanMs": 16.67,
+          "p50Ms": 16.7,
+          "p95Ms": 16.7,
+          "p99Ms": 16.78,
+          "maxMs": 16.8,
+          "browserFps": 60,
+          "p50Fps": 59.88
+        },
+        "pixels": {
+          "width": 1440,
+          "height": 900,
+          "meanR": 31.6,
+          "meanG": 40.3,
+          "meanB": 47.8,
+          "meanL": 39,
+          "stdL": 41.8,
+          "nonZeroRatio": 1,
+          "distinctBuckets": 57
+        },
+        "portraitOverflowPx": 0,
+        "contextLoss": {
+          "triggered": true,
+          "preLossBackend": "webgl2",
+          "postLossBackend": "cpu",
+          "postLossStatus": "Renderer: CPU Canvas2D (fallback after WebGL2 context loss) · illustrative cinematic water",
+          "postLossNonBlank": true
+        },
+        "pagehideDisposed": true,
+        "goldenShot": null
+      },
+      {
+        "view": "globe",
+        "route": "/globe.html",
+        "executionMode": "software",
+        "backend": "webgl",
+        "rendererName": "WebGL",
+        "rendererString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "quality": "webgl-full-viewport",
+        "initMs": 469,
+        "canvasDimensions": {
+          "display": "966x558"
+        },
+        "drawMetrics": {
+          "passes": 1,
+          "note": "1 fullscreen WebGL sphere raycast pass (3 vertices)"
+        },
+        "streaming": {
+          "loadedChunks": 4,
+          "totalChunks": 4,
+          "inFlightChunks": 0,
+          "cachedBytes": 518400,
+          "maxCacheBytes": 518400,
+          "totalDownloadedBytes": 518400,
+          "loadedMask": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "timings": {
+          "count": 24,
+          "totalMs": 399.9,
+          "minMs": 16.6,
+          "meanMs": 16.66,
+          "p50Ms": 16.65,
+          "p95Ms": 16.8,
+          "p99Ms": 16.8,
+          "maxMs": 16.8,
+          "browserFps": 60.02,
+          "p50Fps": 60.06
+        },
+        "pixels": {
+          "width": 1440,
+          "height": 900,
+          "meanR": 22.3,
+          "meanG": 38.4,
+          "meanB": 50.5,
+          "meanL": 35.8,
+          "stdL": 38.5,
+          "nonZeroRatio": 1,
+          "distinctBuckets": 116
+        },
+        "portraitOverflowPx": 0,
+        "contextLoss": {
+          "triggered": true,
+          "preLossBackend": "webgl",
+          "postLossBackend": "canvas2d",
+          "postLossStatus": "Canvas2D fallback · local GEBCO data",
+          "postLossNonBlank": true
+        },
+        "pagehideDisposed": true,
+        "goldenShot": null
+      },
+      {
+        "view": "ocean-lab",
+        "route": "/ocean-lab/index.html",
+        "executionMode": "unsupported-gpu",
+        "backend": "unavailable",
+        "rendererString": "WebGPU adapter unavailable/rejected",
+        "quality": "balanced",
+        "initMs": 559,
+        "canvasDimensions": {
+          "display": "300x150"
+        },
+        "drawMetrics": {
+          "passes": 0,
+          "note": "Explicit WebGPU-required banner (no silent fallback masquerade)"
+        },
+        "failureBannerVisible": true,
+        "timings": null,
+        "pixels": {
+          "width": 1440,
+          "height": 900,
+          "meanR": 44.5,
+          "meanG": 76.8,
+          "meanB": 87.6,
+          "meanL": 70.7,
+          "stdL": 37.4,
+          "nonZeroRatio": 1,
+          "distinctBuckets": 53
+        },
+        "portraitOverflowPx": 0,
+        "pagehideDisposed": true,
+        "goldenShot": null
+      },
+      {
+        "view": "shoreline-3d",
+        "route": "/landscape/index.html",
+        "executionMode": "software",
+        "backend": "webgl2",
+        "rendererString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "quality": "balanced",
+        "initMs": 577,
+        "canvasDimensions": {
+          "display": "1425x567",
+          "pixelRatio": 1
+        },
+        "drawMetrics": {
+          "calls": 8,
+          "triangles": 11608,
+          "geometries": 8,
+          "textures": 1,
+          "reflectionRT": "none",
+          "postRT": "none"
+        },
+        "tierSnapshots": {
+          "pocket": {
+            "backing": "1211x481",
+            "pixelRatio": 0.85,
+            "calls": 8,
+            "triangles": 11648,
+            "reflectionRT": "none",
+            "postRT": "none",
+            "ledger": {
+              "level": 176.5,
+              "targetLevel": 176.5,
+              "elapsed": 0,
+              "steps": 0,
+              "wetCells": 1823,
+              "totalVolume": 3089568.5485839844,
+              "initialVolume": 3089568.5485839844,
+              "sourceAdded": 0,
+              "sourceRemoved": 0,
+              "boundaryOut": 0,
+              "residual": 0
+            }
+          },
+          "balanced": {
+            "backing": "1425x567",
+            "pixelRatio": 1,
+            "calls": 8,
+            "triangles": 11648,
+            "reflectionRT": "none",
+            "postRT": "none",
+            "ledger": {
+              "level": 176.5,
+              "targetLevel": 176.5,
+              "elapsed": 0,
+              "steps": 0,
+              "wetCells": 1823,
+              "totalVolume": 3089568.5485839844,
+              "initialVolume": 3089568.5485839844,
+              "sourceAdded": 0,
+              "sourceRemoved": 0,
+              "boundaryOut": 0,
+              "residual": 0
+            }
+          },
+          "ultra": {
+            "backing": "1425x567",
+            "pixelRatio": 1,
+            "calls": 8,
+            "triangles": 11648,
+            "reflectionRT": "713x284",
+            "postRT": "none",
+            "ledger": {
+              "level": 176.5,
+              "targetLevel": 176.5,
+              "elapsed": 0,
+              "steps": 0,
+              "wetCells": 1823,
+              "totalVolume": 3089568.5485839844,
+              "initialVolume": 3089568.5485839844,
+              "sourceAdded": 0,
+              "sourceRemoved": 0,
+              "boundaryOut": 0,
+              "residual": 0
+            }
+          }
+        },
+        "ledgerInvariantAcrossTiers": true,
+        "timings": {
+          "count": 24,
+          "totalMs": 500,
+          "minMs": 16.6,
+          "meanMs": 20.83,
+          "p50Ms": 16.7,
+          "p95Ms": 33.4,
+          "p99Ms": 33.4,
+          "maxMs": 33.4,
+          "browserFps": 48,
+          "p50Fps": 59.88
+        },
+        "pixels": {
+          "width": 1440,
+          "height": 900,
+          "meanR": 58.1,
+          "meanG": 75.1,
+          "meanB": 77.7,
+          "meanL": 71.7,
+          "stdL": 44.1,
+          "nonZeroRatio": 1,
+          "distinctBuckets": 78
+        },
+        "portraitOverflowPx": 0,
+        "contextLoss": {
+          "triggered": true,
+          "preLossBackend": "webgl2",
+          "postLossBackend": "canvas2d-fallback",
+          "postLossStatus": "Canvas2D fallback · Ultra",
+          "postLossNonBlank": true
+        },
+        "pagehideDisposed": true,
+        "goldenShot": null
+      }
+    ]
+  }
+}
