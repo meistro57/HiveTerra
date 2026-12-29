@@ -129,10 +129,16 @@
   function resizeCanvas() {
     var host = canvas.parentElement;
     var dpr = Math.min(2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
-    var width = Math.max(320, Math.floor((host.clientWidth - 1) * dpr));
+    var hostW = host && host.clientWidth ? host.clientWidth : 720;
+    var width = Math.max(320, Math.floor((hostW - 1) * dpr));
     var ratio = grid ? grid.rows / grid.cols : canvas.height / canvas.width;
     canvas.width = width;
     canvas.height = Math.max(1, Math.round(width * ratio));
+    var reliefCanvas = $('mapRelief');
+    if (reliefCanvas) {
+      reliefCanvas.width = canvas.width;
+      reliefCanvas.height = canvas.height;
+    }
   }
 
   function simulate(requestedSeconds) {
@@ -381,6 +387,7 @@
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(activeRenderer.canvas, 0, 0, w, h);
       drawOverlays();
+      drawReliefOverlay();
     } catch (err) {
       handleRendererRuntimeFailure();
     }
@@ -425,6 +432,7 @@
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(offscreen, 0, 0, w, h);
     drawOverlays();
+    drawReliefOverlay();
   }
 
   function drawContour() {
@@ -451,12 +459,68 @@
     }
   }
 
+  function drawReliefOverlay() {
+    var reliefCanvas = $('mapRelief');
+    if (!reliefCanvas || !reliefCanvas.getContext || !grid || !sim) return;
+    var rctx = reliefCanvas.getContext('2d');
+    if (!rctx || !rctx.createImageData) return;
+    var cols = grid.cols, rows = grid.rows, cellM = grid.cellSize || 20;
+    var tmp = document.createElement('canvas');
+    tmp.width = cols;
+    tmp.height = rows;
+    var tctx = tmp.getContext('2d');
+    if (!tctx || !tctx.createImageData) return;
+    var img = tctx.createImageData(cols, rows);
+    var data = img.data;
+    // NW directional hillshade computed strictly from valid dry neighbours (never smooths across no-data).
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var i = y * cols + x;
+        var k = i * 4;
+        if (grid.cells[i] !== 1 || sim.depth[i] > 0.0001) {
+          data[k + 3] = 0;
+          continue;
+        }
+        var z = grid.elevation[i];
+        var zW = (x > 0 && grid.cells[i - 1] !== 0) ? grid.elevation[i - 1] : z;
+        var zE = (x < cols - 1 && grid.cells[i + 1] !== 0) ? grid.elevation[i + 1] : z;
+        var zN = (y > 0 && grid.cells[i - cols] !== 0) ? grid.elevation[i - cols] : z;
+        var zS = (y < rows - 1 && grid.cells[i + cols] !== 0) ? grid.elevation[i + cols] : z;
+        var gx = (zE - zW) / (2 * cellM) * 7.5;
+        var gy = (zS - zN) / (2 * cellM) * 7.5;
+        var len = Math.sqrt(gx * gx + gy * gy + 1);
+        var ndl = (-gx * -0.55 - gy * -0.55 + 0.62) / len;
+        var shade = Math.max(0, Math.min(255, Math.round(128 + (ndl - 0.56) * 235)));
+        data[k] = shade;
+        data[k + 1] = shade;
+        data[k + 2] = shade;
+        data[k + 3] = 170;
+      }
+    }
+    tctx.putImageData(img, 0, 0);
+    rctx.clearRect(0, 0, reliefCanvas.width, reliefCanvas.height);
+    rctx.imageSmoothingEnabled = false;
+    rctx.drawImage(tmp, 0, 0, reliefCanvas.width, reliefCanvas.height);
+  }
+
+  function formatCellInfo(x, y) {
+    var i = y * grid.cols + x;
+    var where = grid.origin
+      ? ' | E ' + fmt(grid.origin[0] + (x + 0.5) * grid.cellSize, 0) + ', N ' + fmt(grid.origin[1] - (y + 0.5) * grid.cellSize, 0)
+      : '';
+    return 'x ' + x + ', y ' + y + where +
+      (grid.cells[i] === 0 ? ' | No-data (blocked)' : ' | elevation ' + fmt(grid.elevation[i], 2) + ' m' +
+        (grid.cells[i] === 2 ? ' | prescribed reservoir (outside volume)' : ' | depth ' + fmt(sim.depth[i], 3) + ' m | speed proxy ' + fmt(sim.speed[i], 3) + ' m/s'));
+  }
+
   function refreshReadout() {
     if (!sim) return;
     var s = sim.stats;
     $('elapsed').textContent = fmt(s.elapsed, 0) + ' s';
     $('targetReadout').textContent = fmt(sim.sea.targetLevel, 2) + ' m';
     $('levelReadout').textContent = fmt(sim.sea.level, 2) + ' m';
+    var dockLevel = $('dockLevel');
+    if (dockLevel) dockLevel.textContent = fmt(sim.sea.level, 2) + ' m';
     $('baselineReadout').textContent = grid.baseline !== null
       ? fmt(sim.sea.level-grid.baseline,2) + ' m relative to chart datum'
       : 'n/a (legacy grid)';
@@ -470,11 +534,10 @@
     if (selected !== null && grid) {
       var x = selected % grid.cols;
       var y = Math.floor(selected / grid.cols);
-      var i = y * grid.cols + x;
-      var where = grid.origin ? ' | E ' + fmt(grid.origin[0]+(x+0.5)*grid.cellSize,0) + ', N ' + fmt(grid.origin[1]-(y+0.5)*grid.cellSize,0) : '';
-      $('cellReadout').textContent = 'x ' + x + ', y ' + y + where +
-        (grid.cells[i] === 0 ? ' | No-data (blocked)' : ' | elevation ' + fmt(grid.elevation[i],2) + ' m' +
-          (grid.cells[i] === 2 ? ' | prescribed reservoir (outside volume)' : ' | depth ' + fmt(sim.depth[i],3) + ' m | speed proxy ' + fmt(sim.speed[i],3) + ' m/s'));
+      var info = formatCellInfo(x, y);
+      $('cellReadout').textContent = info;
+      var hoverEl = $('mapHoverCoord');
+      if (hoverEl) hoverEl.textContent = info;
     }
   }
 
@@ -567,8 +630,66 @@
       };
       reader.readAsText(file);
     });
+    var mapZoom = 1, mapPanX = 0, mapPanY = 0, mapDrag = null, mapDragged = false;
+    function applyMapTransform() {
+      var box = $('mapTransform');
+      if (box && box.style) {
+        box.style.transform = 'translate(' + mapPanX.toFixed(1) + 'px,' + mapPanY.toFixed(1) + 'px) scale(' + mapZoom.toFixed(3) + ')';
+      }
+      var zr = $('mapZoomReadout');
+      if (zr) zr.textContent = mapZoom.toFixed(1) + '×';
+    }
+    function setMapZoom(nextZoom) {
+      mapZoom = Math.max(1, Math.min(6, Number(nextZoom) || 1));
+      if (mapZoom <= 1.01) { mapZoom = 1; mapPanX = 0; mapPanY = 0; }
+      applyMapTransform();
+    }
+    var mapViewport = $('mapViewport');
+    if (mapViewport && mapViewport.addEventListener) {
+      mapViewport.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        setMapZoom(mapZoom * Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * 0.002));
+      }, { passive: false });
+      mapViewport.addEventListener('pointerdown', function (e) {
+        if (e.button > 0 || mapZoom <= 1.01) return;
+        mapDrag = { x: e.clientX, y: e.clientY, px: mapPanX, py: mapPanY };
+        mapDragged = false;
+      });
+      mapViewport.addEventListener('pointermove', function (e) {
+        if (mapDrag) {
+          var dx = e.clientX - mapDrag.x, dy = e.clientY - mapDrag.y;
+          if (Math.hypot(dx, dy) > 4) mapDragged = true;
+          mapPanX = mapDrag.px + dx;
+          mapPanY = mapDrag.py + dy;
+          applyMapTransform();
+          return;
+        }
+        if (!grid || !sim || !canvas.getBoundingClientRect) return;
+        var rect = canvas.getBoundingClientRect();
+        if (!(rect.width > 0 && rect.height > 0)) return;
+        var hx = Math.floor((e.clientX - rect.left) / rect.width * grid.cols);
+        var hy = Math.floor((e.clientY - rect.top) / rect.height * grid.rows);
+        var hoverEl = $('mapHoverCoord');
+        if (hoverEl && hx >= 0 && hy >= 0 && hx < grid.cols && hy < grid.rows) {
+          hoverEl.textContent = formatCellInfo(hx, hy);
+        }
+      });
+      var endPan = function () { mapDrag = null; };
+      mapViewport.addEventListener('pointerup', endPan);
+      mapViewport.addEventListener('pointercancel', endPan);
+      mapViewport.addEventListener('keydown', function (e) {
+        if (e.key === '+' || e.key === '=') { e.preventDefault(); setMapZoom(mapZoom * 1.3); }
+        else if (e.key === '-') { e.preventDefault(); setMapZoom(mapZoom / 1.3); }
+        else if (e.key === '0') { e.preventDefault(); setMapZoom(1); }
+      });
+    }
+    var zoomInBtn = $('mapZoomIn'), zoomOutBtn = $('mapZoomOut'), zoomResetBtn = $('mapZoomReset');
+    if (zoomInBtn && zoomInBtn.addEventListener) zoomInBtn.addEventListener('click', function () { setMapZoom(mapZoom * 1.35); });
+    if (zoomOutBtn && zoomOutBtn.addEventListener) zoomOutBtn.addEventListener('click', function () { setMapZoom(mapZoom / 1.35); });
+    if (zoomResetBtn && zoomResetBtn.addEventListener) zoomResetBtn.addEventListener('click', function () { setMapZoom(1); });
+
     canvas.addEventListener('click', function (event) {
-      if (!grid) return;
+      if (!grid || mapDragged) { mapDragged = false; return; }
       var rect = canvas.getBoundingClientRect();
       var x = Math.floor((event.clientX - rect.left) / rect.width * grid.cols);
       var y = Math.floor((event.clientY - rect.top) / rect.height * grid.rows);
@@ -576,6 +697,29 @@
       selected = y * grid.cols + x;
       draw(); refreshReadout();
     });
+    window.__HIVETERRA_APP__ = {
+      onInspectShown: function () { resizeCanvas(); draw(); },
+      setMapZoom: setMapZoom,
+      getState: function () {
+        return {
+          running: running,
+          mapZoom: mapZoom,
+          project: grid ? grid.name : null,
+          backend: activeRenderer ? activeRenderer.backend : 'classic',
+          ledger: sim ? {
+            elapsed: sim.stats.elapsed,
+            level: sim.sea.level,
+            targetLevel: sim.sea.targetLevel,
+            totalVolume: sim.totalVolume(),
+            initialVolume: sim.stats.initialVolume,
+            sourceAdded: sim.stats.sourceAdded,
+            sourceRemoved: sim.stats.sourceRemoved,
+            boundaryOut: sim.stats.boundaryOut,
+            residual: sim.massBalance()
+          } : null
+        };
+      }
+    };
     window.addEventListener('resize', function () { resizeCanvas(); draw(); });
     window.addEventListener('pagehide', function () {
       rendererToken++;
@@ -693,7 +837,14 @@
     updateQualityProfile();
     setupRenderer();
     bind();
-    loadPreset('lake');
+    var initialPreset = 'lake';
+    try {
+      if (typeof window !== 'undefined' && window.location && window.location.search) {
+        var qs = new URLSearchParams(window.location.search);
+        if (qs.get('terrain') && presets[qs.get('terrain')]) initialPreset = qs.get('terrain');
+      }
+    } catch (_) {}
+    loadPreset(initialPreset);
   }
 
   boot();
