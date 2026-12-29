@@ -93,6 +93,32 @@ local flood-hazard prediction, a forecast, engineering or safety tool, and
 IGLD85 chart datum is not global mean sea level. See
 [method, checksums, benchmarks, screenshots and limits](docs/measured-hydrodynamics.md).
 
+## Living 3D shoreline — actual hydrodynamic snapshots (Mission 020)
+
+Open the opt-in feature at
+[`HiveTerra/landscape/?living=1`](HiveTerra/landscape/?living=1) or choose
+**Living water** in the new Living water control group on the existing 3D
+Shoreline Observatory. The default stable redistribution mode remains
+unchanged. Living mode consumes strictly validated
+`hiveterra-hydro-snapshot-v1` snapshots from the measured-terrain
+hydrodynamics core and renders actual time-varying surface elevation,
+wet/dry footprint, prescribed reservoir separation, no-data cutaways and
+computed wet-cell current arrows through the existing camera, atmosphere,
+terrain materials and quality presets. Controlled hypothetical hold/rise/fall,
+closed-domain reference, run/pause/step/reset, target/rate/playback and snapshot
+cadence controls, scientific inspection modes, reduced motion and the Canvas2D
+diagnostic fallback are included. A fixed 1 simulated-second quantum driver
+keeps physics/ledger bit-identical across quality tiers, playback and render
+cadence; stale snapshot generations are rejected and no hidden resets occur.
+Flow-aligned ripples/tracer streaks/foam are illustrative shader effects, not
+resolved breaking waves or measured foam; historical 2012 survey-derived
+hypothetical scenarios are educational only — not a forecast, current
+condition, flood-hazard, engineering or safety tool and not global sea-level
+prediction. See [validation, controls, evidence screenshots, benchmark and
+limits](docs/living-shoreline.md).
+
+![Living 3D shoreline active rise with computed current arrows](docs/living-shoreline-desktop-after.jpg)
+
 ## 3D Shoreline Observatory (Mission 006 & 008)
 
 [Open the 3D shoreline](HiveTerra/landscape/) in the deployed or locally served site. Explore the measured Illinois Beach terrain with physically inspired day/night atmosphere and aerial-perspective haze, illustrative procedural coastal materials, depth/clarity-dependent water optics, restrained derivative-filtered ripples, near-shore foam, smooth orbit-to-coastal flyover, camera presets, fullscreen/PNG capture, and honest valid/no-data cutaway walls around the 5 omitted survey cells. Four quality tiers (**Pocket**, **Balanced**, **Ultra**, **Cinematic**) scale pixel budgets and optional planar reflection / HDR post-processing passes independently of the conservative water ledger, with an interactive **Canvas2D fallback** when WebGL2 is unavailable. Procedural terrain detail is illustrative (not measured land cover or photorealistic imagery at 20 m survey resolution). See [build, architecture and scientific limitations](experiments/landscape/README.md).
@@ -114,6 +140,8 @@ IGLD85 chart datum is not global mean sea level. See
 - `HiveTerra/hydro-core.js` — Mission 018 experimental 2D shallow-water finite-volume core (hydrostatic reconstruction + HLL, wet/dry, active/reservoir masks, reservoir flux ledger, CFL, diagnostics)
 - `HiveTerra/hydro-terrain.js` — Mission 019 verified survey adapter (checksums, datum/mask semantics, local vertical mapping, connected initial fill, snapshot contract)
 - `HiveTerra/measured-hydro-lab/` — Mission 019 isolated measured-terrain hydrodynamics lab (hypothetical-level experiments, diagnostics, velocity vectors)
+- `experiments/landscape/src/living.mjs` — Mission 020 snapshot validation/mapping, stale snapshot gate and deterministic fixed-quantum living stepper
+- `experiments/landscape/` — Three.js shoreline observatory source/tests; `HiveTerra/landscape/` is the bundled view with opt-in Living water snapshot rendering, computed current arrows, reservoir/wet masks and Canvas2D fallback
 - `HiveTerra/hydro-lab/` — standalone synthetic hydrodynamic tank diagnostic page (Canvas2D actual state, velocity vectors, transport and ledger)
 - `HiveTerra/regions.html`, `regions.js`, `regions.css` — tiled manifest provenance/coverage view
 - `scripts/import_coastal_tiles.py` — stdlib-only bounded NOAA 2012 NCMP tiled importer (explicit HTTP Range or local originals)
@@ -133,6 +161,7 @@ IGLD85 chart datum is not global mean sea level. See
 - `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py`, `tests/tiles.test.cjs`, `tests/test_import_coastal_north_tile.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
 - `tests/hydro-core.test.cjs`, `experiments/hydrodynamics-lab/benchmark.mjs`, `tests/hydro_lab_browser_audit.mjs` — hydrodynamic core/benchmark tests and optional software-headless browser audit
 - `tests/hydro-terrain.test.cjs`, `experiments/measured-hydrodynamics/benchmark.mjs`, `tests/measured_hydro_lab_browser_audit.mjs` — measured-terrain adapter/replay/ledger/snapshot tests and desktop/mobile software-headless audit
+- `experiments/landscape/test/living.test.mjs`, `tests/living_shoreline_browser_audit.mjs`, `docs/living-shoreline.md` — Living water snapshot validation/stale gating/ledger invariance/fallback tests and desktop/mobile software-headless audit
 
 ## Run the demo
 
@@ -172,6 +201,8 @@ python3 tests/browser_smoke.py
 python3 tests/globe_browser_smoke.py
 python3 tests/water_render_browser.py
 node tests/landscape_browser_audit.mjs
+node tests/living_shoreline_browser_audit.mjs
+(cd experiments/landscape && npm test)
 node tests/atlas_navigation_audit.mjs
 node tests/observatory_browser_audit.mjs
 node tests/cinematic_earth_audit.mjs
@@ -232,6 +263,9 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 - [Mission 004 — Earth globe navigation (#6)](https://github.com/meistro57/HiveTerra/issues/6): pinned GEBCO-data globe, spherical WebGL/Canvas rendering, geographic picking and explicit Illinois Beach handoff.
 - [Mission 005 — cinematic water rendering (#3)](https://github.com/meistro57/HiveTerra/issues/3): illustrative real-time water shading with WebGPU/WebGL2/CPU fallbacks, solver-flux-modulated ripples/foam, depth colour and labelled controls.
 - [Mission 007 — tiled coastal terrain ingestion (#16)](https://github.com/meistro57/HiveTerra/issues/16): new reproducible stdlib importer, regional manifest with four tiles, checksum/seam/overlap checks, bounded cancellable tile loader/cache, documented coverage blocker and displayed provenance/coverage. The existing 20 m grid remains the known-good fixture; render LODs stay separate from simulation input.
+- [Mission 018 — hydrodynamics laboratory (#33)](https://github.com/meistro57/HiveTerra/issues/33): isolated CPU shallow-water reference core and synthetic tank lab.
+- [Mission 019 — measured-terrain hydrodynamics (#36)](https://github.com/meistro57/HiveTerra/issues/36): verified 20 m survey adapter, local IGLD85 reference mapping, conservative reservoir boundary ledger, hypothetical level experiments and snapshot contract.
+- [Mission 020 — living 3D shoreline (#38)](https://github.com/meistro57/HiveTerra/issues/38): opt-in validated snapshot rendering in the existing 3D shoreline, fixed 1 s deterministic solver quanta, actual surface/wet footprint, computed current arrows, illustrative flow-aligned shader effects, Canvas2D fallback and software-headless desktop/mobile evidence.
 
 Mission 005's renderer is visual-only: it does not add a momentum-solving
 hydrodynamic or wave model, lake-wide multi-source mosaic or live observed

@@ -322,6 +322,8 @@ export function makeWaterArrays(n) {
     edges: new Float32Array(n * 24),
     speed: new Float32Array(n * 6),
     shoreDir: new Float32Array(n * 12),
+    flowVec: new Float32Array(n * 12),
+    reservoir: new Float32Array(n * 6),
     cells: new Uint32Array(n),
     count: 0
   };
@@ -379,6 +381,80 @@ export function updateWater(grid, sim, out) {
         out.shoreDir[k * 2] = sdx;
         out.shoreDir[k * 2 + 1] = sdz;
       }
+      if (out.flowVec) {
+        out.flowVec[k * 2] = 0;
+        out.flowVec[k * 2 + 1] = 0;
+      }
+      if (out.reservoir) out.reservoir[k] = grid.cells[i] === 2 ? 1 : 0;
+    }
+    out.cells[cell++] = i;
+  }
+  out.count = cell * 6;
+  return out;
+}
+
+/**
+ * Build the 3D wet water surface strictly from a validated mapped
+ * hiveterra-hydro-snapshot-v1 (survey-order arrays). Active wet cells and
+ * prescribed reservoir cells are rendered with their actual snapshot surface
+ * elevation; no-data cells are never emitted. Snapshot depth, velocity and
+ * masks are read-only: this function never edits them or reconstructs water.
+ */
+export function updateWaterFromSnapshot(snapshot, grid, out) {
+  if (!snapshot || !snapshot.states) throw new Error('Mapped snapshot required');
+  const st = snapshot.states;
+  const n = grid.cols * grid.rows;
+  const s = grid.cellSize / 2;
+  const corners = [[-1, -1], [-1, 1], [1, -1], [1, -1], [-1, 1], [1, 1]];
+  let cell = 0;
+  for (let i = 0; i < n; i++) {
+    if (st.noDataMask[i]) continue;
+    const isWetActive = st.activeMask[i] === 1 && st.wetMask[i] === 1;
+    const isReservoir = st.reservoirMask[i] === 1;
+    if (!isWetActive && !isReservoir) continue;
+    const depth = st.depthMeters[i];
+    if (!(depth > 0)) continue;
+    const col = i % grid.cols;
+    const row = Math.floor(i / grid.cols);
+    const neighbors = [
+      col > 0 ? i - 1 : -1,
+      col < grid.cols - 1 ? i + 1 : -1,
+      row > 0 ? i - grid.cols : -1,
+      row < grid.rows - 1 ? i + grid.cols : -1
+    ];
+    // Only valid active dry neighbors create shoreline foam edges; no-data,
+    // prescribed reservoir cells and the exterior never create fake foam.
+    const dry0 = isWetActive && neighbors[0] >= 0 && st.activeMask[neighbors[0]] === 1 && st.wetMask[neighbors[0]] !== 1 ? 1 : 0;
+    const dry1 = isWetActive && neighbors[1] >= 0 && st.activeMask[neighbors[1]] === 1 && st.wetMask[neighbors[1]] !== 1 ? 1 : 0;
+    const dry2 = isWetActive && neighbors[2] >= 0 && st.activeMask[neighbors[2]] === 1 && st.wetMask[neighbors[2]] !== 1 ? 1 : 0;
+    const dry3 = isWetActive && neighbors[3] >= 0 && st.activeMask[neighbors[3]] === 1 && st.wetMask[neighbors[3]] !== 1 ? 1 : 0;
+    let sdx = dry1 - dry0;
+    let sdz = dry3 - dry2;
+    const slen = Math.hypot(sdx, sdz);
+    if (slen > 1e-5) { sdx /= slen; sdz /= slen; }
+    const [x, z] = center(grid, i);
+    const surfaceRel = st.surfaceElevationIgld85[i] - DATUM;
+    const h = surfaceRel + WATER_DISPLAY_OFFSET;
+    const uEast = isReservoir ? 0 : st.velocityEastU[i];
+    const vNorth = isReservoir ? 0 : st.velocityNorthV[i];
+    const speed = Math.hypot(uEast, vNorth);
+    for (let j = 0; j < 6; j++) {
+      const k = cell * 6 + j;
+      const [a, b] = corners[j];
+      out.position.set([x + a * s, h, z + b * s], k * 3);
+      out.depth[k] = depth;
+      out.local.set([(a + 1) / 2, (b + 1) / 2], k * 2);
+      out.edges[k * 4] = dry0;
+      out.edges[k * 4 + 1] = dry1;
+      out.edges[k * 4 + 2] = dry2;
+      out.edges[k * 4 + 3] = dry3;
+      out.speed[k] = speed;
+      out.shoreDir[k * 2] = sdx;
+      out.shoreDir[k * 2 + 1] = sdz;
+      // Model +x is east; model +z increases south, so +north is -z.
+      out.flowVec[k * 2] = uEast;
+      out.flowVec[k * 2 + 1] = -vNorth;
+      out.reservoir[k] = isReservoir ? 1 : 0;
     }
     out.cells[cell++] = i;
   }
@@ -436,6 +512,49 @@ export function updateWaterCurtain(grid, sim, out) {
       const [x, z] = center(grid, i);
       const yBot = grid.elevation[i] - DATUM;
       const yTop = yBot + depth + WATER_DISPLAY_OFFSET;
+      if (row === 0) emitSide(x - s, z - s, x + s, z - s, yBot, yTop, depth);
+      if (row === grid.rows - 1) emitSide(x + s, z + s, x - s, z + s, yBot, yTop, depth);
+      if (col === 0) emitSide(x - s, z + s, x - s, z - s, yBot, yTop, depth);
+      if (col === grid.cols - 1) emitSide(x + s, z - s, x + s, z + s, yBot, yTop, depth);
+    }
+  }
+  out.count = quad * 6;
+  return out;
+}
+
+/**
+ * Translucent outer cutaway water curtain from the actual snapshot surface.
+ * Includes active wet cells and prescribed reservoir cells; never no-data.
+ */
+export function updateWaterCurtainFromSnapshot(snapshot, grid, out) {
+  if (!snapshot || !snapshot.states) throw new Error('Mapped snapshot required');
+  const st = snapshot.states;
+  const s = grid.cellSize * 0.5;
+  let quad = 0;
+  const maxQuads = out.depth.length / 6;
+  function emitSide(x0, z0, x1, z1, yBot, yTop, depth) {
+    if (quad >= maxQuads) return;
+    const base = quad * 6;
+    out.position.set([
+      x0, yTop, z0, x0, yBot, z0, x1, yTop, z1,
+      x1, yTop, z1, x0, yBot, z0, x1, yBot, z1
+    ], base * 3);
+    out.depth.fill(depth, base, base + 6);
+    out.uv.set([0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0], base * 2);
+    quad++;
+  }
+  for (let row = 0; row < grid.rows; row++) {
+    for (let col = 0; col < grid.cols; col++) {
+      if (row !== 0 && row !== grid.rows - 1 && col !== 0 && col !== grid.cols - 1) continue;
+      const i = row * grid.cols + col;
+      if (st.noDataMask[i]) continue;
+      const included = (st.activeMask[i] === 1 && st.wetMask[i] === 1) || st.reservoirMask[i] === 1;
+      if (!included) continue;
+      const depth = st.depthMeters[i];
+      if (!(depth > 0)) continue;
+      const [x, z] = center(grid, i);
+      const yBot = grid.elevation[i] - DATUM;
+      const yTop = st.surfaceElevationIgld85[i] - DATUM + WATER_DISPLAY_OFFSET;
       if (row === 0) emitSide(x - s, z - s, x + s, z - s, yBot, yTop, depth);
       if (row === grid.rows - 1) emitSide(x + s, z + s, x - s, z + s, yBot, yTop, depth);
       if (col === 0) emitSide(x - s, z + s, x - s, z - s, yBot, yTop, depth);

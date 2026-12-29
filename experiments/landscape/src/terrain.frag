@@ -20,6 +20,8 @@ uniform vec2 uGridSpan;
 uniform vec2 uHeightRange;
 uniform float uViewWet;
 uniform float uReflectionClipY;
+uniform float uLivingMode;
+uniform sampler2D uWetMaskTex;
 
 // __ATMOSPHERE_INCLUDE__
 
@@ -87,12 +89,18 @@ void main() {
   float mesoField = fbm3(xz * 0.036 + vec2(macroField * 1.4, -macroField * 1.1));
   float fineNoise = valueNoise(xz * 0.24 + vec2(mesoField * 2.0));
 
-  // Wetness / swash zone tracks the live boundary water level.
+  // Wetness / swash zone tracks the live boundary water level; in Living water mode
+  // the solver snapshot's validated wet/reservoir mask is the sole authority.
+  float liveWet = 0.0;
+  if (uLivingMode > 0.5) {
+    vec2 maskUV = clamp((xz / uGridSpan) + 0.5, 0.0, 1.0);
+    liveWet = texture2D(uWetMaskTex, maskUV).r;
+  }
   float wetSwash = (uViewWet > 0.5)
-    ? (1.0 - smoothstep(-0.18, 0.55 + macroField * 0.28, waterMargin))
+    ? ((uLivingMode > 0.5) ? liveWet : (1.0 - smoothstep(-0.18, 0.55 + macroField * 0.28, waterMargin)))
     : (1.0 - smoothstep(-0.35, 0.25, vRelElev));
   float submerged = (uViewWet > 0.5)
-    ? (1.0 - smoothstep(-0.08, 0.06, waterMargin))
+    ? ((uLivingMode > 0.5) ? liveWet : (1.0 - smoothstep(-0.08, 0.06, waterMargin)))
     : (1.0 - smoothstep(-0.05, 0.05, vRelElev));
 
   // Material identity weights from elevation, slope and curvature.

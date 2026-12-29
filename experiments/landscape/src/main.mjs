@@ -12,8 +12,19 @@ import {
   updateWater,
   makeWaterCurtainArrays,
   updateWaterCurtain,
+  updateWaterFromSnapshot,
+  updateWaterCurtainFromSnapshot,
   ledgerSnapshot
 } from './model.mjs';
+import {
+  SNAPSHOT_FORMAT,
+  LIVING_SCENARIOS,
+  DEFAULT_SNAPSHOT_CADENCE_MS,
+  LIVING_QUANTUM_SECONDS,
+  adaptHydroSnapshot,
+  createSnapshotGate,
+  createLivingStepper
+} from './living.mjs';
 import { LIGHTING_PRESETS, computeAtmosphereState } from './atmosphere.mjs';
 import { CameraDirector, constrainCamera } from './camera.mjs';
 import { renderFallback2D } from './fallback2d.mjs';
@@ -75,6 +86,38 @@ let curtainWet = null;
 let grid = null;
 let sim = null;
 let heightTex = null;
+let wetMaskTex = null;
+let livingArrows = null;
+let livingArrowGeometry = null;
+let livingArrowPositions = null;
+
+// Mission 020 opt-in Living water snapshot state (stable solver remains untouched).
+const living = {
+  available: typeof window !== 'undefined' && Boolean(window.HiveTerraHydro && window.HiveTerraHydroTerrain),
+  active: false,
+  loading: false,
+  ready: false,
+  error: null,
+  loadToken: 0,
+  gate: createSnapshotGate(),
+  token: -1,
+  adapted: null,
+  stepper: null,
+  renderSnapshot: null,
+  snapshotCount: 0,
+  lastSnapshotElapsed: -Infinity,
+  lastSnapshotWall: 0,
+  lastReject: null,
+  cadenceMs: DEFAULT_SNAPSHOT_CADENCE_MS,
+  running: false,
+  arrows: true,
+  flowEffects: true,
+  scenario: 'rise',
+  boundaryMode: 'reservoir',
+  target: 176.3,
+  rate: 0.6,
+  playback: 300
+};
 
 // Optional high-tier render targets (allocated on Ultra / Cinematic only).
 let reflectionRT = null;
@@ -154,8 +197,11 @@ const sharedUniforms = {
   uReflectionMap: { value: null },
   uReflectionMatrix: { value: new THREE.Matrix4() },
   uHeightTex: { value: null },
+  uWetMaskTex: { value: null },
   uGridSpan: { value: new THREE.Vector2(1200, 1000) },
-  uHeightRange: { value: new THREE.Vector2(-6, 6) }
+  uHeightRange: { value: new THREE.Vector2(-6, 6) },
+  uLivingMode: { value: 0.0 },
+  uLivingFlow: { value: 1.0 }
 };
 
 const tmpMat = new THREE.Matrix4();
@@ -203,6 +249,11 @@ function disposeWebGL() {
   for (const t of textures) t.dispose();
   textures.length = 0;
   trackedUniformMaterials.length = 0;
+  wetMaskTex = null;
+  livingArrows = null;
+  livingArrowGeometry = null;
+  livingArrowPositions = null;
+  sharedUniforms.uWetMaskTex.value = null;
   renderer?.dispose();
   renderer = null;
   scene = null;
@@ -305,16 +356,30 @@ function syncAtmosphere() {
 function updateStatusBanner() {
   const profile = getQualityProfile(currentQuality);
   const motionTag = reducedMotion ? ' · reduced motion' : '';
+  const livingTag = living.active ? ' · Living water snapshot' : '';
   if (backend === 'webgl2') {
     const modeTag = currentDebugMode > 0 ? ' · diagnostic' : (noPostOverride ? ' · no-post' : '');
-    status(`WebGL2 · ${profile.label}${modeTag}${motionTag}`);
+    status(`WebGL2 · ${profile.label}${modeTag}${livingTag}${motionTag}`);
   } else if (backend === 'canvas2d-fallback') {
-    status(`Canvas2D fallback · ${profile.label}${motionTag}`, 'warn');
+    status(`Canvas2D fallback · ${profile.label}${livingTag}${motionTag}`, 'warn');
   }
 }
 
 function createSceneGeometry() {
   buildHeightTexture(grid);
+  {
+    const cols = grid.cols, rows = grid.rows;
+    const wetData = new Uint8Array(cols * rows * 4);
+    wetMaskTex = new THREE.DataTexture(wetData, cols, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+    wetMaskTex.minFilter = THREE.NearestFilter;
+    wetMaskTex.magFilter = THREE.NearestFilter;
+    wetMaskTex.wrapS = THREE.ClampToEdgeWrapping;
+    wetMaskTex.wrapT = THREE.ClampToEdgeWrapping;
+    wetMaskTex.flipY = false;
+    wetMaskTex.needsUpdate = true;
+    textures.push(wetMaskTex);
+    sharedUniforms.uWetMaskTex.value = wetMaskTex;
+  }
 
   // Camera-tethered atmospheric sky dome (zero false parallax).
   const skyGeo = geo(new THREE.SphereGeometry(1, 36, 22));
@@ -422,7 +487,9 @@ function createSceneGeometry() {
     ['local', 'cellUV', 2],
     ['edges', 'shoreEdges', 4],
     ['speed', 'cellSpeed', 1],
-    ['shoreDir', 'shoreDir', 2]
+    ['shoreDir', 'shoreDir', 2],
+    ['flowVec', 'flowVec', 2],
+    ['reservoir', 'cellReservoir', 1]
   ]) {
     const attr = new THREE.BufferAttribute(wet[key], item);
     attr.setUsage(THREE.DynamicDrawUsage);
@@ -466,6 +533,25 @@ function createSceneGeometry() {
   waterCurtain.frustumCulled = false;
   waterCurtain.renderOrder = 3;
   group.add(waterCurtain);
+
+  // Optional computed current arrows (Living water snapshot mode only).
+  livingArrowPositions = new Float32Array(grid.cols * grid.rows * 6 * 3);
+  livingArrowGeometry = geo(new THREE.BufferGeometry());
+  const arrowPos = new THREE.BufferAttribute(livingArrowPositions, 3);
+  arrowPos.setUsage(THREE.DynamicDrawUsage);
+  livingArrowGeometry.setAttribute('position', arrowPos);
+  livingArrowGeometry.setDrawRange(0, 0);
+  const arrowMat = mat(new THREE.LineBasicMaterial({
+    color: 0xb8efff,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false
+  }));
+  livingArrows = new THREE.LineSegments(livingArrowGeometry, arrowMat);
+  livingArrows.frustumCulled = false;
+  livingArrows.renderOrder = 4;
+  livingArrows.visible = false;
+  group.add(livingArrows);
 
   // Single-pass lightweight HDR post-processing quad (Cinematic tier only).
   postScene = new THREE.Scene();
@@ -672,7 +758,358 @@ function startFallback2D(reason) {
   dirty = true;
 }
 
+function updateWetMaskTextureFromSnapshot(snapshot) {
+  if (!wetMaskTex || !wetMaskTex.image || !snapshot) return;
+  const data = wetMaskTex.image.data;
+  const st = snapshot.states;
+  const n = grid.cols * grid.rows;
+  for (let i = 0; i < n; i++) {
+    let wet = 0;
+    if (st.noDataMask[i] !== 1) {
+      if (st.activeMask[i] === 1 && st.wetMask[i] === 1 && st.depthMeters[i] > 0) wet = 1;
+      else if (st.reservoirMask[i] === 1 && st.depthMeters[i] > 0) wet = 1;
+    }
+    data[i * 4] = wet ? 255 : 0;
+    data[i * 4 + 1] = wet ? 255 : 0;
+    data[i * 4 + 2] = wet ? 255 : 0;
+    data[i * 4 + 3] = 255;
+  }
+  wetMaskTex.needsUpdate = true;
+}
+
+function updateLivingArrows(snapshot) {
+  if (!livingArrows || !livingArrowGeometry || !livingArrowPositions) return;
+  const visible = Boolean(living.active && living.arrows && viewWet && snapshot);
+  if (!visible) {
+    livingArrows.visible = false;
+    livingArrowGeometry.setDrawRange(0, 0);
+    return;
+  }
+  const st = snapshot.states;
+  const nx = grid.cols, ny = grid.rows, n = nx * ny;
+  let maxSpeed = 0;
+  for (let i = 0; i < n; i++) {
+    if (st.activeMask[i] === 1 && st.wetMask[i] === 1) {
+      const sp = Math.hypot(st.velocityEastU[i], st.velocityNorthV[i]);
+      if (sp > maxSpeed) maxSpeed = sp;
+    }
+  }
+  if (!(maxSpeed > 1e-9)) {
+    livingArrows.visible = false;
+    livingArrowGeometry.setDrawRange(0, 0);
+    return;
+  }
+  const stride = Math.max(1, Math.floor(Math.max(nx, ny) / 22));
+  const pos = livingArrowPositions;
+  let count = 0;
+  const maxVerts = pos.length / 3;
+  function pushVert(x, y, z) {
+    if (count >= maxVerts) return;
+    pos[count * 3] = x; pos[count * 3 + 1] = y; pos[count * 3 + 2] = z;
+    count++;
+  }
+  const cell = grid.cellSize;
+  for (let r = 0; r < ny; r += stride) {
+    for (let c = 0; c < nx; c += stride) {
+      const idx = r * nx + c;
+      if (st.activeMask[idx] !== 1 || st.wetMask[idx] !== 1) continue;
+      const u = st.velocityEastU[idx], v = st.velocityNorthV[idx];
+      const sp = Math.hypot(u, v);
+      if (sp < 1e-7) continue;
+      const x = ((c + 0.5) - nx / 2) * cell;
+      const z = ((r + 0.5) - ny / 2) * cell;
+      const y = (st.surfaceElevationIgld85[idx] - DATUM) + WATER_DISPLAY_OFFSET + 0.05;
+      const len = cell * stride * 0.75 * (0.25 + 0.75 * (sp / maxSpeed));
+      const ux = u / sp, uz = -v / sp;
+      const tipX = x + ux * len, tipZ = z + uz * len;
+      const px = -uz, pz = ux;
+      const head = Math.max(2, Math.min(cell * 0.55, len * 0.28));
+      pushVert(x, y, z); pushVert(tipX, y, tipZ);
+      pushVert(tipX, y, tipZ); pushVert(tipX - ux * head + px * head * 0.55, y, tipZ - uz * head + pz * head * 0.55);
+      pushVert(tipX, y, tipZ); pushVert(tipX - ux * head - px * head * 0.55, y, tipZ - uz * head - pz * head * 0.55);
+    }
+  }
+  livingArrowGeometry.setDrawRange(0, count);
+  const attr = livingArrowGeometry.getAttribute('position');
+  if (attr) attr.needsUpdate = true;
+  livingArrows.visible = count > 0;
+}
+
+function livingControlValues() {
+  const val = (id, fallback) => $(id) ? $(id).value : fallback;
+  const num = (id, fallback) => { const v = Number(val(id, fallback)); return Number.isFinite(v) ? v : fallback; };
+  return {
+    scenario: val('livingScenario', living.scenario),
+    boundaryMode: val('livingBoundary', living.boundaryMode),
+    target: num('livingTarget', living.target),
+    rate: num('livingRate', living.rate),
+    playback: Math.max(1, Math.min(3600, num('livingPlayback', living.playback))),
+    cadenceMs: Math.max(50, Math.min(1000, Math.round(num('livingCadence', living.cadenceMs)))),
+    arrows: $('livingArrows') ? $('livingArrows').checked : living.arrows,
+    flow: $('livingFlow') ? $('livingFlow').checked : living.flowEffects
+  };
+}
+
+function syncLivingOutputs() {
+  if ($('livingTargetValue')) $('livingTargetValue').textContent = Number($('livingTarget').value).toFixed(2) + ' m';
+  if ($('livingRateValue')) $('livingRateValue').textContent = Number($('livingRate').value).toFixed(2) + ' m/h';
+}
+
+function updateLivingRunButton() {
+  const btn = $('livingRun');
+  if (!btn) return;
+  btn.textContent = living.running ? 'Pause living' : 'Start living';
+  btn.setAttribute('aria-pressed', String(living.running));
+  btn.disabled = !living.ready || living.loading;
+}
+
+function updateLivingReadout() {
+  const el = $('livingReadout');
+  if (!el) return;
+  if (living.loading) {
+    el.textContent = 'Loading verified 20 m survey snapshot source (file/subset checksum + datum validation)…';
+    return;
+  }
+  if (living.error) {
+    el.textContent = 'Living water rejected/unavailable: ' + living.error + ' — stable redistribution mode remains available; no invented result displayed.';
+    return;
+  }
+  if (!living.active || !living.renderSnapshot) {
+    el.textContent = 'Opt-in snapshot mode inactive. Stable redistribution default remains unchanged. Living water renders validated hiveterra-hydro-snapshot-v1 state in fixed 1 s quanta; quality/preset/cadence never alter physics or ledger. Historical 2012 survey-derived hypothetical scenario only — not a forecast.';
+    return;
+  }
+  const snap = living.renderSnapshot;
+  const solverElapsed = living.stepper ? living.stepper.elapsed : snap.elapsedSimSeconds;
+  const flags = snap.flags.length ? snap.flags.map(f => f.code).join(', ') : 'none';
+  const boundaryLabel = snap.boundary.mode === 'closed'
+    ? 'closed-domain reference (boundary exchange 0)'
+    : `prescribed reservoir ${Number.isFinite(snap.boundary.reservoirLevelIgld85) ? snap.boundary.reservoirLevelIgld85.toFixed(3) + ' m IGLD85' : 'n/a'}`;
+  el.textContent = `Living water snapshot · ${boundaryLabel} · target ${living.target.toFixed(2)} m IGLD85 · solver ${solverElapsed.toFixed(1)} s · rendered snapshot ${snap.elapsedSimSeconds.toFixed(1)} s · playback ${living.playback}× · cadence ${living.cadenceMs} ms · fixed ${LIVING_QUANTUM_SECONDS} s solver quanta · snapshots ${living.snapshotCount} · wet ${snap.counts.wetCells} active cells · boundary in ${snap.ledger.boundaryIn.toFixed(1)} / out ${snap.ledger.boundaryOut.toFixed(1)} m³ · residual ${snap.ledger.residual.toExponential(1)} m³ · flags: ${flags}. Historical 2012 survey-derived hypothetical scenario only — not current conditions, a forecast, flood-hazard, engineering or safety claim.`;
+}
+
+function applyLivingModeUI(active) {
+  living.active = Boolean(active);
+  const modeSel = $('waterMode');
+  if (modeSel) modeSel.value = living.active ? 'living' : 'stable';
+  document.body.dataset.waterMode = living.active ? 'living' : 'stable';
+  for (const id of ['run', 'initialize', 'reset', 'target', 'rate', 'playback']) {
+    const el = $(id);
+    if (el) el.disabled = living.active;
+  }
+  sharedUniforms.uLivingMode.value = living.active ? 1.0 : 0.0;
+  sharedUniforms.uLivingFlow.value = living.flowEffects ? 1.0 : 0.0;
+  if (livingArrows) livingArrows.visible = living.active && living.arrows && viewWet && Boolean(living.renderSnapshot);
+  updateLivingRunButton();
+  updateLivingReadout();
+}
+
+function captureLivingSnapshot(force = false) {
+  if (!living.stepper || !living.adapted || !grid) return false;
+  if (!force && living.stepper.elapsed <= living.lastSnapshotElapsed + 1e-9) return false;
+  let raw;
+  try { raw = living.stepper.captureSnapshot(); }
+  catch (err) {
+    living.error = err.message || String(err);
+    living.lastReject = { reason: 'capture', message: living.error };
+    updateLivingReadout();
+    status('Living snapshot capture failed: ' + living.error, 'error');
+    return false;
+  }
+  const result = living.gate.accept(living.token, raw, grid);
+  if (!result.accepted) {
+    living.lastReject = result;
+    if (result.reason === 'invalid') {
+      living.error = result.error;
+      updateLivingReadout();
+      status('Living snapshot rejected: ' + result.error, 'error');
+    }
+    return false;
+  }
+  living.renderSnapshot = result.snapshot;
+  living.lastSnapshotElapsed = result.snapshot.elapsedSimSeconds;
+  living.snapshotCount++;
+  living.lastReject = null;
+  living.error = null;
+  waterDirty = true;
+  dirty = true;
+  return true;
+}
+
+function rebuildLivingStepper() {
+  if (!living.adapted) return { ok: false, error: 'No verified survey loaded' };
+  const cfg = livingControlValues();
+  if (!Number.isFinite(cfg.target) || cfg.target < 175.5 || cfg.target > 176.5) {
+    living.error = 'Living target must be within 175.5–176.5 m IGLD85';
+    updateLivingReadout();
+    return { ok: false, error: living.error };
+  }
+  if (!Number.isFinite(cfg.rate) || cfg.rate < 0 || cfg.rate > 2) {
+    living.error = 'Living rate must be within 0–2 m/sim h';
+    updateLivingReadout();
+    return { ok: false, error: living.error };
+  }
+  if (cfg.boundaryMode !== 'reservoir' && cfg.boundaryMode !== 'closed') {
+    living.error = 'Living boundary mode must be reservoir or closed';
+    updateLivingReadout();
+    return { ok: false, error: living.error };
+  }
+  try {
+    const stepper = createLivingStepper({
+      Hydro: window.HiveTerraHydro,
+      HydroTerrain: window.HiveTerraHydroTerrain,
+      adapted: living.adapted,
+      options: {
+        referenceLevelIgld85: DATUM,
+        targetLevelIgld85: cfg.target,
+        riseRateMHour: cfg.rate,
+        boundaryMode: cfg.boundaryMode
+      }
+    });
+    living.stepper = stepper;
+    living.scenario = cfg.scenario;
+    living.boundaryMode = cfg.boundaryMode;
+    living.target = cfg.target;
+    living.rate = cfg.rate;
+    living.playback = cfg.playback;
+    living.cadenceMs = cfg.cadenceMs;
+    living.arrows = cfg.arrows;
+    living.flowEffects = cfg.flow;
+    living.running = false;
+    living.snapshotCount = 0;
+    living.lastSnapshotElapsed = -Infinity;
+    living.lastSnapshotWall = performance.now();
+    living.lastReject = null;
+    living.error = null;
+    living.token = living.gate.begin();
+    updateLivingRunButton();
+    sharedUniforms.uLivingFlow.value = living.flowEffects ? 1.0 : 0.0;
+    captureLivingSnapshot(true);
+    syncLivingOutputs();
+    updateLivingReadout();
+    return { ok: true };
+  } catch (err) {
+    living.error = err.message || String(err);
+    living.lastReject = { reason: 'controls', message: living.error };
+    updateLivingReadout();
+    status('Living water scenario rejected: ' + living.error, 'error');
+    return { ok: false, error: living.error };
+  }
+}
+
+function enableLivingWater() {
+  if (!living.available) {
+    living.error = 'Hydrodynamic snapshot modules failed to load';
+    updateLivingReadout();
+    return Promise.resolve({ ok: false, error: living.error });
+  }
+  const token = ++living.loadToken;
+  living.loading = true;
+  living.error = null;
+  living.lastReject = null;
+  updateLivingReadout();
+  updateLivingRunButton();
+  status('Loading verified 20 m survey snapshot source…', 'warn');
+  return Promise.all([
+    fetch('../data/coastal-tiles/manifest.json').then(r => { if (!r.ok) throw new Error('Verified terrain manifest unavailable: ' + r.status); return r.text(); }),
+    fetch('../data/lake-michigan-illinois-beach.json').then(r => { if (!r.ok) throw new Error('Measured survey file unavailable: ' + r.status); return r.text(); })
+  ]).then(([manifestText, rawText]) => {
+    if (token !== living.loadToken) return { ok: false, stale: true };
+    const manifest = JSON.parse(manifestText);
+    const adapted = window.HiveTerraHydroTerrain.adaptTerrainTile(rawText, manifest, 'il-beach-0-0');
+    if (token !== living.loadToken) return { ok: false, stale: true };
+    living.adapted = adapted;
+    living.ready = true;
+    living.loading = false;
+    const rebuilt = rebuildLivingStepper();
+    if (!rebuilt.ok) {
+      living.ready = false;
+      living.active = false;
+      applyLivingModeUI(false);
+      updateStatusBanner();
+      renderNow();
+      return { ok: false, error: living.error };
+    }
+    applyLivingModeUI(true);
+    updateStatusBanner();
+    refreshWater();
+    renderNow();
+    return { ok: true, mode: 'living' };
+  }).catch(err => {
+    if (token !== living.loadToken) return { ok: false, stale: true };
+    living.loading = false;
+    living.ready = false;
+    living.error = err.message || String(err);
+    applyLivingModeUI(false);
+    updateStatusBanner();
+    status('Living water unavailable: ' + living.error, 'error');
+    updateLivingReadout();
+    renderNow();
+    return { ok: false, error: living.error };
+  });
+}
+
+async function setWaterMode(mode) {
+  if (mode !== 'stable' && mode !== 'living') return { ok: false, error: 'Unknown water mode' };
+  if (mode === 'stable') {
+    living.loadToken++;
+    living.loading = false;
+    living.running = false;
+    living.active = false;
+    applyLivingModeUI(false);
+    updateStatusBanner();
+    waterDirty = true;
+    refreshWater();
+    renderNow();
+    return { ok: true, mode: 'stable' };
+  }
+  if (!living.available) {
+    living.error = 'Hydrodynamic snapshot modules unavailable';
+    updateLivingReadout();
+    return { ok: false, error: living.error };
+  }
+  if (!living.ready) return enableLivingWater();
+  living.running = false;
+  applyLivingModeUI(true);
+  updateStatusBanner();
+  if (living.stepper && living.stepper.elapsed > living.lastSnapshotElapsed + 1e-9) captureLivingSnapshot(true);
+  refreshWater();
+  renderNow();
+  return { ok: true, mode: 'living' };
+}
+
+function refreshLivingWater() {
+  const snap = living.renderSnapshot;
+  if (!snap) return;
+  if (backend === 'webgl2' && wet && waterGeometry && grid) {
+    updateWaterFromSnapshot(snap, grid, wet);
+    waterGeometry.setDrawRange(0, wet.count);
+    for (const attr of Object.values(waterGeometry.attributes)) attr.needsUpdate = true;
+    updateWaterCurtainFromSnapshot(snap, grid, curtainWet);
+    curtainGeometry.setDrawRange(0, curtainWet.count);
+    for (const attr of Object.values(curtainGeometry.attributes)) attr.needsUpdate = true;
+  }
+  updateWetMaskTextureFromSnapshot(snap);
+  updateLivingArrows(snap);
+  sharedUniforms.uWaterLevelRel.value = snap.nominalSurfaceRel;
+  const level = Number.isFinite(snap.boundary.reservoirLevelIgld85)
+    ? snap.boundary.reservoirLevelIgld85
+    : (Number.isFinite(snap.boundary.referenceLevelIgld85) ? snap.boundary.referenceLevelIgld85 : DATUM);
+  if ($('wet')) $('wet').textContent = snap.counts.wetCells.toLocaleString();
+  if ($('boundary')) $('boundary').textContent = level.toFixed(2) + ' m' + (snap.boundary.mode === 'closed' ? ' closed' : '');
+  if ($('delta')) $('delta').textContent = (level - DATUM >= 0 ? '+' : '') + (level - DATUM).toFixed(2) + ' m';
+  if ($('elapsed')) $('elapsed').textContent = snap.elapsedSimSeconds.toFixed(1) + ' s';
+  if ($('volume')) $('volume').textContent = Math.round(snap.ledger.currentVolume).toLocaleString() + ' m³';
+  if ($('residual')) $('residual').textContent = snap.ledger.residual.toExponential(1) + ' m³';
+  updateLivingReadout();
+  waterDirty = false;
+  dirty = true;
+}
+
 function refreshWater() {
+  if (living.active && living.renderSnapshot) {
+    refreshLivingWater();
+    return;
+  }
   const snap = ledgerSnapshot(grid, sim);
   if (backend === 'webgl2' && wet && waterGeometry) {
     updateWater(grid, sim, wet);
@@ -692,6 +1129,8 @@ function refreshWater() {
   $('elapsed').textContent = (snap.elapsed / 3600).toFixed(3) + ' h';
   $('volume').textContent = Math.round(snap.totalVolume).toLocaleString() + ' m³';
   $('residual').textContent = snap.residual.toExponential(1) + ' m³';
+  sharedUniforms.uLivingMode.value = 0.0;
+  if (livingArrows) livingArrows.visible = false;
   waterDirty = false;
   dirty = true;
 }
@@ -784,7 +1223,8 @@ function renderWebGLFrame() {
   // Tether sky dome to camera so infinite sky has zero parallax.
   skyMesh.position.copy(camera.position);
 
-  const waterPlaneY = (sim.sea.level - DATUM + WATER_DISPLAY_OFFSET) * currentExaggeration;
+  const nominalSurfaceRel = living.active && living.renderSnapshot ? living.renderSnapshot.nominalSurfaceRel : (sim.sea.level - DATUM);
+  const waterPlaneY = (nominalSurfaceRel + WATER_DISPLAY_OFFSET) * currentExaggeration;
   const useReflection = Boolean(reflectionRT && viewWet && currentDebugMode === 0 && camera.position.y > waterPlaneY + 2);
   const usePost = Boolean(postRT && profile.postProcessing && !noPostOverride && currentDebugMode === 0);
 
@@ -817,9 +1257,11 @@ function renderWebGLFrame() {
 
     const prevWaterVis = water.visible;
     const prevCurtainVis = waterCurtain.visible;
+    const prevArrowsVis = livingArrows ? livingArrows.visible : false;
     skyMesh.visible = false;
     water.visible = false;
     waterCurtain.visible = false;
+    if (livingArrows) livingArrows.visible = false;
 
     renderer.setRenderTarget(reflectionRT);
     renderer.setClearColor(0x000000, 0);
@@ -829,6 +1271,7 @@ function renderWebGLFrame() {
     skyMesh.visible = true;
     water.visible = prevWaterVis;
     waterCurtain.visible = prevCurtainVis;
+    if (livingArrows) livingArrows.visible = prevArrowsVis;
     sharedUniforms.uReflectionClipY.value = -99999.0;
     sharedUniforms.uReflectionMap.value = reflectionRT.texture;
     sharedUniforms.uHasReflection.value = 1.0;
@@ -867,7 +1310,9 @@ function renderFallbackFrame() {
     sunAzimuth: currentSunAzimuth,
     clarity: currentClarity,
     exaggeration: currentExaggeration,
-    yaw: fallbackYaw
+    yaw: fallbackYaw,
+    snapshot: living.active ? living.renderSnapshot : null,
+    showArrows: living.arrows
   });
 }
 
@@ -893,10 +1338,35 @@ function frame(now) {
   last = now;
   if (document.hidden) return;
 
-  if (running && sim) {
+  if (!living.active && running && sim) {
     sim.setTarget(Number($('target').value), 'lake');
     if (sim.step(Math.min(dt * Number($('playback').value), 30), Number($('rate').value)) > 0) {
       waterDirty = true;
+    }
+  }
+
+  // Opt-in Living water mode: deterministic fixed 1 s solver quanta run independently
+  // of adaptive CFL substeps, quality tier and bounded snapshot render cadence.
+  if (living.active && living.stepper) {
+    if (living.running) {
+      const deltaSim = Math.max(0, dt) * living.playback;
+      if (deltaSim > 0) {
+        try {
+          const res = living.stepper.advance(deltaSim);
+          if (res.quanta > 0) updateLivingReadout();
+        } catch (err) {
+          living.running = false;
+          living.error = err.message || String(err);
+          updateLivingRunButton();
+          updateLivingReadout();
+          status('Living water stopping condition: ' + living.error, 'error');
+        }
+      }
+    }
+    if (living.stepper && living.stepper.elapsed > living.lastSnapshotElapsed + 1e-9 &&
+        (now - living.lastSnapshotWall >= living.cadenceMs || living.lastSnapshotElapsed < 0)) {
+      captureLivingSnapshot();
+      living.lastSnapshotWall = now;
     }
   }
 
@@ -1033,6 +1503,177 @@ function triggerFlyover() {
   dirty = true;
 }
 
+function hasLivingVelocity(snapshot) {
+  if (!snapshot) return false;
+  const st = snapshot.states;
+  for (let i = 0; i < st.activeMask.length; i++) {
+    if (st.activeMask[i] === 1 && st.wetMask[i] === 1 && Math.hypot(st.velocityEastU[i], st.velocityNorthV[i]) > 1e-7) return true;
+  }
+  return false;
+}
+
+function livingSnapshotSummary() {
+  const snap = living.renderSnapshot;
+  return snap ? {
+    format: snap.format,
+    elapsedSimSeconds: snap.elapsedSimSeconds,
+    boundary: snap.boundary,
+    ledger: snap.ledger,
+    diagnostics: snap.diagnostics,
+    flags: snap.flags,
+    counts: snap.counts,
+    source: snap.source,
+    vertical: snap.vertical,
+    nominalSurfaceRel: snap.nominalSurfaceRel
+  } : null;
+}
+
+function withLivingControls(mutator) {
+  const prev = livingControlValues();
+  mutator(prev);
+  syncLivingOutputs();
+  if (!living.ready || !living.active) return { ok: true, backgroundOnly: true };
+  const rebuilt = rebuildLivingStepper();
+  if (!rebuilt.ok) {
+    if ($('livingScenario')) $('livingScenario').value = prev.scenario;
+    if ($('livingBoundary')) $('livingBoundary').value = prev.boundaryMode;
+    if ($('livingTarget')) $('livingTarget').value = String(prev.target);
+    if ($('livingRate')) $('livingRate').value = String(prev.rate);
+    syncLivingOutputs();
+    return rebuilt;
+  }
+  living.running = false;
+  updateLivingRunButton();
+  refreshWater();
+  renderNow();
+  return { ok: true };
+}
+
+function setLivingScenarioControl(name) {
+  if (LIVING_SCENARIOS[name] === undefined) return { ok: false, error: 'Unknown living scenario' };
+  return withLivingControls(() => {
+    if ($('livingScenario')) $('livingScenario').value = name;
+    const preset = LIVING_SCENARIOS[name];
+    if (preset) {
+      if ($('livingTarget')) $('livingTarget').value = String(preset.target);
+      if ($('livingRate')) $('livingRate').value = String(preset.rate);
+    }
+  });
+}
+
+function setLivingTargetControl(level) {
+  const v = Number(level);
+  if (!Number.isFinite(v) || v < 175.5 || v > 176.5) return { ok: false, error: 'Living target must be within [175.5, 176.5] m IGLD85' };
+  return withLivingControls(() => {
+    if ($('livingTarget')) $('livingTarget').value = String(v);
+    if ($('livingScenario')) $('livingScenario').value = 'custom';
+  });
+}
+
+function setLivingRateControl(rate) {
+  const v = Number(rate);
+  if (!Number.isFinite(v) || v < 0 || v > 2) return { ok: false, error: 'Living rate must be within [0, 2] m/sim h' };
+  return withLivingControls(() => {
+    if ($('livingRate')) $('livingRate').value = String(v);
+    if ($('livingScenario')) $('livingScenario').value = 'custom';
+  });
+}
+
+function setLivingBoundaryControl(mode) {
+  if (mode !== 'reservoir' && mode !== 'closed') return { ok: false, error: 'Living boundary mode must be reservoir or closed' };
+  return withLivingControls(() => {
+    if ($('livingBoundary')) $('livingBoundary').value = mode;
+  });
+}
+
+function setLivingPlaybackControl(value) {
+  const v = Number(value);
+  if (!Number.isFinite(v) || v < 1 || v > 3600) return { ok: false, error: 'Living playback must be within [1, 3600]' };
+  living.playback = v;
+  const sel = $('livingPlayback');
+  if (sel && Array.from(sel.options).some(o => Number(o.value) === v)) sel.value = String(v);
+  updateLivingReadout();
+  return { ok: true, playback: v };
+}
+
+function setLivingCadenceControl(ms) {
+  const v = Number(ms);
+  if (!Number.isFinite(v) || v < 50 || v > 1000) return { ok: false, error: 'Living snapshot cadence must be within [50, 1000] ms' };
+  living.cadenceMs = Math.round(v);
+  const sel = $('livingCadence');
+  if (sel && Array.from(sel.options).some(o => Number(o.value) === living.cadenceMs)) sel.value = String(living.cadenceMs);
+  updateLivingReadout();
+  return { ok: true, cadenceMs: living.cadenceMs };
+}
+
+function setLivingRunControl(on) {
+  if (!living.active || !living.ready || !living.stepper) return false;
+  living.running = Boolean(on);
+  living.lastSnapshotWall = performance.now() - living.cadenceMs;
+  updateLivingRunButton();
+  updateLivingReadout();
+  return living.running;
+}
+
+function stepLivingControl(seconds) {
+  if (!living.active || !living.ready || !living.stepper) return { ok: false, error: 'Living water mode is not active' };
+  const sec = Number(seconds);
+  if (!Number.isFinite(sec) || sec < 0) return { ok: false, error: 'Living step seconds must be finite and nonnegative' };
+  living.running = false;
+  updateLivingRunButton();
+  try {
+    const res = Number.isInteger(sec) ? living.stepper.stepExact(sec) : living.stepper.advance(sec);
+    captureLivingSnapshot(true);
+    refreshWater();
+    renderNow();
+    updateLivingRunButton();
+    return { ok: true, result: res, state: livingSnapshotSummary() };
+  } catch (err) {
+    living.error = err.message || String(err);
+    updateLivingReadout();
+    status('Living step rejected: ' + living.error, 'error');
+    renderNow();
+    return { ok: false, error: living.error };
+  }
+}
+
+function resetLivingControl() {
+  if (!living.active || !living.ready || !living.stepper) return { ok: false, error: 'Living water mode is not active' };
+  living.running = false;
+  living.stepper.reset();
+  living.token = living.gate.begin();
+  living.snapshotCount = 0;
+  living.lastSnapshotElapsed = -Infinity;
+  living.lastReject = null;
+  living.error = null;
+  living.lastSnapshotWall = performance.now();
+  captureLivingSnapshot(true);
+  refreshWater();
+  renderNow();
+  updateLivingRunButton();
+  return { ok: true, state: livingSnapshotSummary() };
+}
+
+function setLivingArrowsControl(on) {
+  living.arrows = Boolean(on);
+  if ($('livingArrows')) $('livingArrows').checked = living.arrows;
+  updateLivingArrows(living.renderSnapshot);
+  updateLivingReadout();
+  dirty = true;
+  renderNow();
+  return { ok: true, arrows: living.arrows };
+}
+
+function setLivingFlowControl(on) {
+  living.flowEffects = Boolean(on);
+  if ($('livingFlow')) $('livingFlow').checked = living.flowEffects;
+  sharedUniforms.uLivingFlow.value = living.flowEffects ? 1.0 : 0.0;
+  updateLivingReadout();
+  dirty = true;
+  renderNow();
+  return { ok: true, flowEffects: living.flowEffects };
+}
+
 function exposeDiagnosticsApi() {
   window.__HIVETERRA_LANDSCAPE__ = {
     getState() {
@@ -1077,6 +1718,39 @@ function exposeDiagnosticsApi() {
           p95CpuMs: Number(p95CpuMs.toFixed(2))
         },
         ledger: grid && sim ? ledgerSnapshot(grid, sim) : null,
+        living: {
+          available: living.available,
+          active: living.active,
+          loading: living.loading,
+          ready: living.ready,
+          error: living.error,
+          mode: living.active ? 'living' : 'stable',
+          scenario: living.scenario,
+          boundaryMode: living.boundaryMode,
+          targetLevelIgld85: living.target,
+          riseRateMHour: living.rate,
+          playback: living.playback,
+          cadenceMs: living.cadenceMs,
+          quantumSeconds: LIVING_QUANTUM_SECONDS,
+          running: living.running,
+          arrows: living.arrows,
+          flowEffects: living.flowEffects,
+          solverElapsed: living.stepper ? living.stepper.elapsed : 0,
+          quantaExecuted: living.stepper ? living.stepper.quantaExecuted : 0,
+          snapshotElapsed: living.renderSnapshot ? living.renderSnapshot.elapsedSimSeconds : null,
+          snapshotCount: living.snapshotCount,
+          lastReject: living.lastReject,
+          wetCells: living.renderSnapshot ? living.renderSnapshot.counts.wetCells : null,
+          snapshot: livingSnapshotSummary(),
+          waterGeometryVertices: wet ? wet.count : 0,
+          wetMaskTexture: Boolean(wetMaskTex),
+          arrowsVisible: Boolean(
+            living.active && living.arrows && viewWet && living.renderSnapshot &&
+            ((backend === 'webgl2' && livingArrows && livingArrows.visible) ||
+             (backend === 'canvas2d-fallback' && hasLivingVelocity(living.renderSnapshot)))
+          ),
+          waterModeLabel: living.active ? 'Living water — validated snapshot hydrodynamic mode' : 'Stable conservative redistribution (default)'
+        },
         handoff: handoffState,
         frames: frameCount
       };
@@ -1100,6 +1774,7 @@ function exposeDiagnosticsApi() {
       sharedUniforms.uViewWet.value = viewWet ? 1 : 0;
       if (water) water.visible = viewWet;
       if (waterCurtain) waterCurtain.visible = viewWet;
+      updateLivingArrows(living.renderSnapshot);
       ensureRenderTargets();
       renderNow();
     },
@@ -1109,6 +1784,19 @@ function exposeDiagnosticsApi() {
       sharedUniforms.uTime.value = visualTime;
       renderNow();
     },
+    setWaterMode(mode) { return setWaterMode(mode); },
+    setLivingScenario(name) { return setLivingScenarioControl(name); },
+    setLivingTarget(level) { return setLivingTargetControl(level); },
+    setLivingRate(rate) { return setLivingRateControl(rate); },
+    setLivingBoundary(mode) { return setLivingBoundaryControl(mode); },
+    setLivingPlayback(value) { return setLivingPlaybackControl(value); },
+    setLivingCadence(ms) { return setLivingCadenceControl(ms); },
+    setLivingRun(on) { return setLivingRunControl(on); },
+    stepLiving(seconds) { return stepLivingControl(seconds); },
+    resetLiving() { return resetLivingControl(); },
+    setLivingArrows(on) { return setLivingArrowsControl(on); },
+    setLivingFlow(on) { return setLivingFlowControl(on); },
+    getLivingSnapshot() { return living.renderSnapshot; },
     forceFallback(reason = 'requested') {
       startFallback2D(reason);
       renderNow();
@@ -1130,6 +1818,38 @@ async function load() {
   if (params.has('time')) {
     visualTime = Number(params.get('time')) || 0;
     sharedUniforms.uTime.value = visualTime;
+  }
+
+  // Opt-in Living water query controls (stable mode remains default).
+  {
+    const qScenario = params.get('livingScenario');
+    if (qScenario && LIVING_SCENARIOS[qScenario] !== undefined) {
+      if ($('livingScenario')) $('livingScenario').value = qScenario;
+      const preset = LIVING_SCENARIOS[qScenario];
+      if (preset) {
+        if ($('livingTarget')) $('livingTarget').value = String(preset.target);
+        if ($('livingRate')) $('livingRate').value = String(preset.rate);
+      }
+    }
+    const qTarget = params.get('livingTarget');
+    if (qTarget !== null && Number.isFinite(Number(qTarget)) && Number(qTarget) >= 175.5 && Number(qTarget) <= 176.5) {
+      if ($('livingTarget')) $('livingTarget').value = String(Number(qTarget));
+      if ($('livingScenario') && !qScenario) $('livingScenario').value = 'custom';
+    }
+    const qRate = params.get('livingRate');
+    if (qRate !== null && Number.isFinite(Number(qRate)) && Number(qRate) >= 0 && Number(qRate) <= 2) {
+      if ($('livingRate')) $('livingRate').value = String(Number(qRate));
+      if ($('livingScenario') && !qScenario) $('livingScenario').value = 'custom';
+    }
+    const qBoundary = params.get('livingBoundary');
+    if ((qBoundary === 'reservoir' || qBoundary === 'closed') && $('livingBoundary')) $('livingBoundary').value = qBoundary;
+    const qPlayback = params.get('livingPlayback');
+    if (qPlayback && $('livingPlayback') && Array.from($('livingPlayback').options).some(o => o.value === qPlayback)) $('livingPlayback').value = qPlayback;
+    const qCadence = params.get('livingCadence');
+    if (qCadence && $('livingCadence') && Array.from($('livingCadence').options).some(o => o.value === qCadence)) $('livingCadence').value = qCadence;
+    if (params.get('livingArrows') === '0' && $('livingArrows')) $('livingArrows').checked = false;
+    if (params.get('livingFlow') === '0' && $('livingFlow')) $('livingFlow').checked = false;
+    syncLivingOutputs();
   }
 
   const r = await fetch('../data/lake-michigan-illinois-beach.json');
@@ -1176,8 +1896,13 @@ async function load() {
   if ($('navAtlas') && handoffState.from === 'globe') $('navAtlas').href = handoffState.returnUrl;
 
   exposeDiagnosticsApi();
+  applyLivingModeUI(false);
   renderNow();
   raf = requestAnimationFrame(frame);
+
+  if (params.get('living') === '1' || params.get('waterMode') === 'living') {
+    await setWaterMode('living');
+  }
 }
 
 // Wire controls cleanly.
@@ -1206,6 +1931,34 @@ $('quality').onchange = () => setQuality($('quality').value);
 if ($('debugView')) {
   $('debugView').onchange = () => setDebugMode($('debugView').value);
 }
+if ($('waterMode')) {
+  $('waterMode').onchange = () => { setWaterMode($('waterMode').value); };
+}
+if ($('livingScenario')) {
+  $('livingScenario').onchange = () => { setLivingScenarioControl($('livingScenario').value); };
+}
+if ($('livingTarget')) {
+  $('livingTarget').oninput = () => { syncLivingOutputs(); if ($('livingScenario')) $('livingScenario').value = 'custom'; };
+  $('livingTarget').onchange = () => { setLivingTargetControl($('livingTarget').value); };
+}
+if ($('livingRate')) {
+  $('livingRate').oninput = () => { syncLivingOutputs(); if ($('livingScenario')) $('livingScenario').value = 'custom'; };
+  $('livingRate').onchange = () => { setLivingRateControl($('livingRate').value); };
+}
+if ($('livingBoundary')) $('livingBoundary').onchange = () => { setLivingBoundaryControl($('livingBoundary').value); };
+if ($('livingPlayback')) $('livingPlayback').onchange = () => {
+  living.playback = Math.max(1, Math.min(3600, Number($('livingPlayback').value) || 300));
+  updateLivingReadout();
+};
+if ($('livingCadence')) $('livingCadence').onchange = () => {
+  const v = Number($('livingCadence').value);
+  if (Number.isFinite(v) && v >= 50 && v <= 1000) { living.cadenceMs = v; updateLivingReadout(); }
+};
+if ($('livingRun')) $('livingRun').onclick = () => { setLivingRunControl(!living.running); };
+if ($('livingStep')) $('livingStep').onclick = () => { stepLivingControl(60); };
+if ($('livingReset')) $('livingReset').onclick = () => { resetLivingControl(); };
+if ($('livingArrows')) $('livingArrows').onchange = () => { setLivingArrowsControl($('livingArrows').checked); };
+if ($('livingFlow')) $('livingFlow').onchange = () => { setLivingFlowControl($('livingFlow').checked); };
 
 document.querySelectorAll('[data-preset]').forEach(btn => {
   btn.addEventListener('click', () => triggerPreset(btn.dataset.preset, false));
@@ -1220,6 +1973,7 @@ $('bathymetry').onclick = () => {
   sharedUniforms.uViewWet.value = viewWet ? 1 : 0;
   if (water) water.visible = viewWet;
   if (waterCurtain) waterCurtain.visible = viewWet;
+  updateLivingArrows(living.renderSnapshot);
   $('bathymetry').textContent = viewWet ? 'Reveal lakebed' : 'Restore water';
   $('bathymetry').setAttribute('aria-pressed', String(!viewWet));
   ensureRenderTargets();

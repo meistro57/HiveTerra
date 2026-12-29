@@ -102,6 +102,15 @@ class TerrainFormatTests(unittest.TestCase):
         index_html = (HIVETERRA / "index.html").read_text()
         self.assertIn('href="hydro-lab/"', index_html)
         self.assertIn('href="measured-hydro-lab/"', index_html)
+        landscape_html = (HIVETERRA / "landscape" / "index.html").read_text()
+        for needle in ("waterMode", "livingScenario", "livingBoundary", "livingTarget", "livingRate", "livingPlayback", "livingCadence", "livingRun", "livingStep", "livingReset", "livingReadout", "hydro-core.js", "hydro-terrain.js"):
+            self.assertIn(needle, landscape_html)
+        living_src = (ROOT / "experiments" / "landscape" / "src" / "living.mjs").read_text()
+        for needle in ("hiveterra-hydro-snapshot-v1", "adaptHydroSnapshot", "createSnapshotGate", "createLivingStepper", "LIVING_QUANTUM_SECONDS", "stale-elapsed", "stale-generation"):
+            self.assertIn(needle, living_src)
+        living_test = (ROOT / "experiments" / "landscape" / "test" / "living.test.mjs").read_text()
+        for needle in ("stale-elapsed", "boundaryIn", "no-data", "Canvas2D fallback"):
+            self.assertIn(needle, living_test)
 
 
 if __name__ == "__main__":

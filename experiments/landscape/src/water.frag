@@ -6,6 +6,8 @@ varying vec2 vCellUV;
 varying vec4 vEdges;
 varying float vSpeed;
 varying vec2 vShoreDir;
+varying vec2 vFlow;
+varying float vReservoir;
 varying vec4 vReflClip;
 
 uniform float uTime;
@@ -19,6 +21,8 @@ uniform sampler2D uHeightTex;
 uniform vec2 uGridSpan;
 uniform vec2 uHeightRange;
 uniform float uExaggeration;
+uniform float uLivingMode;
+uniform float uLivingFlow;
 
 // __ATMOSPHERE_INCLUDE__
 
@@ -91,29 +95,57 @@ void main() {
   float warp = (valueNoise(p * 0.012) - 0.5) * 6.5 + (valueNoise(p * 0.033) - 0.5) * 2.4;
   vec2 wp = p + vec2(warp, -warp * 0.72);
 
+  vec2 flowMagVec = vFlow;
+  float flowMag = length(flowMagVec);
+  vec2 flowDir = flowMag > 1e-5 ? flowMagVec / flowMag : vec2(-0.92, 0.39);
+
   // Restrained multi-scale normal bands (3 on Pocket, 5 on Balanced, 6 + micro-turbulence on Ultra/Cinematic).
   vec2 slope = vec2(0.0);
   float crest = 0.0;
 
-  // Primary onshore Great Lakes swell (east -> west toward Illinois Beach), sculpted & derivative-filtered.
-  addWaveBand(wp, normalize(vec2(-0.92, 0.39)), 34.0, 0.26 * ampScale, 0.52, footprint, slope, crest);
-  addWaveBand(wp, normalize(vec2(-0.74, -0.67)), 21.0, 0.16 * ampScale, 0.60, footprint, slope, crest);
-  addWaveBand(wp, normalize(vec2(-0.97, -0.22)), 12.5, 0.095 * ampScale, 0.68, footprint, slope, crest);
+  if (uLivingMode > 0.5) {
+    // Living-water mode: illustrative ripples follow the solver's actual computed
+    // wet-cell velocity direction and magnitude (never fabricated currents). Reservoir
+    // boundary cells stay calm and distinct; all values come from the validated snapshot.
+    if (uLivingFlow > 0.5 && vReservoir < 0.5 && flowMag > 1e-4) {
+      float flowAmp = clamp(flowMag / 0.35, 0.0, 1.0) * ampScale;
+      addWaveBand(wp, flowDir, 15.0, 0.095 * flowAmp, 0.82, footprint, slope, crest);
+      addWaveBand(wp, normalize(vec2(-flowDir.y, flowDir.x)), 8.5, 0.040 * flowAmp, 0.90, footprint, slope, crest);
+      if (uQualityLevel >= 0.5) {
+        addWaveBand(wp, flowDir, 4.8, 0.018 * flowAmp, 0.96, footprint, slope, crest);
+      }
+      if (uQualityLevel >= 1.5) {
+        float microAA = 1.0 - smoothstep(0.25, 1.8, footprint);
+        if (microAA > 0.001) {
+          vec2 tUV = p * 0.34 + flowDir * (uTime * 0.22);
+          float g0 = valueNoise(tUV);
+          float gx = valueNoise(tUV + vec2(0.18, 0.0));
+          float gz = valueNoise(tUV + vec2(0.0, 0.18));
+          slope += vec2(g0 - gx, g0 - gz) * 0.045 * microAA * flowAmp;
+        }
+      }
+    }
+  } else {
+    // Stable redistribution mode: retained illustrative onshore swell (rendering only).
+    addWaveBand(wp, normalize(vec2(-0.92, 0.39)), 34.0, 0.26 * ampScale, 0.52, footprint, slope, crest);
+    addWaveBand(wp, normalize(vec2(-0.74, -0.67)), 21.0, 0.16 * ampScale, 0.60, footprint, slope, crest);
+    addWaveBand(wp, normalize(vec2(-0.97, -0.22)), 12.5, 0.095 * ampScale, 0.68, footprint, slope, crest);
 
-  if (uQualityLevel >= 0.5) {
-    addWaveBand(wp, normalize(vec2(-0.46, 0.89)), 7.2, 0.052 * ampScale, 0.76, footprint, slope, crest);
-    addWaveBand(wp, normalize(vec2(-0.84, 0.54)), 4.1, 0.028 * ampScale, 0.84, footprint, slope, crest);
-  }
-  if (uQualityLevel >= 1.5) {
-    addWaveBand(wp, normalize(vec2(-0.62, -0.78)), 2.3, 0.015 * ampScale, 0.92, footprint, slope, crest);
-    // Wind-aligned micro-turbulence gradients, strictly derivative-filtered.
-    float microAA = 1.0 - smoothstep(0.25, 1.8, footprint);
-    if (microAA > 0.001) {
-      vec2 tUV = p * 0.34 + vec2(-uTime * 0.42, uTime * 0.19);
-      float g0 = valueNoise(tUV);
-      float gx = valueNoise(tUV + vec2(0.18, 0.0));
-      float gz = valueNoise(tUV + vec2(0.0, 0.18));
-      slope += vec2(g0 - gx, g0 - gz) * 0.14 * microAA * ampScale;
+    if (uQualityLevel >= 0.5) {
+      addWaveBand(wp, normalize(vec2(-0.46, 0.89)), 7.2, 0.052 * ampScale, 0.76, footprint, slope, crest);
+      addWaveBand(wp, normalize(vec2(-0.84, 0.54)), 4.1, 0.028 * ampScale, 0.84, footprint, slope, crest);
+    }
+    if (uQualityLevel >= 1.5) {
+      addWaveBand(wp, normalize(vec2(-0.62, -0.78)), 2.3, 0.015 * ampScale, 0.92, footprint, slope, crest);
+      // Wind-aligned micro-turbulence gradients, strictly derivative-filtered.
+      float microAA = 1.0 - smoothstep(0.25, 1.8, footprint);
+      if (microAA > 0.001) {
+        vec2 tUV = p * 0.34 + vec2(-uTime * 0.42, uTime * 0.19);
+        float g0 = valueNoise(tUV);
+        float gx = valueNoise(tUV + vec2(0.18, 0.0));
+        float gz = valueNoise(tUV + vec2(0.0, 0.18));
+        slope += vec2(g0 - gx, g0 - gz) * 0.14 * microAA * ampScale;
+      }
     }
   }
 
@@ -130,6 +162,13 @@ void main() {
   vec3 deepBody = vec3(0.003, 0.028, 0.068) * (0.24 + 0.76 * uDayFactor);
   float bedReveal = clamp(dot(transmittance, vec3(0.30, 0.45, 0.25)), 0.0, 1.0);
   vec3 waterBody = mix(deepBody, shallowScatter, bedReveal);
+
+  // Prescribed reservoir boundary cells remain visually distinct from evolving wet cells.
+  if (uLivingMode > 0.5 && vReservoir > 0.5) {
+    float hatch = step(0.5, fract((p.x + p.y) * 0.095));
+    vec3 resBody = vec3(0.018, 0.085, 0.125) * (0.35 + 0.65 * uDayFactor);
+    waterBody = mix(waterBody * 0.55, resBody, 0.38 + 0.20 * hatch);
+  }
 
   // Subtle forward subsurface scattering through wave crests when backlit by the sun.
   float sss = pow(clamp(dot(V, -uSunDir), 0.0, 1.0), 4.0) * (0.25 + crest * 1.4) * uDayFactor;
@@ -179,8 +218,25 @@ void main() {
   float fineFoam = valueNoise(p * 0.74 + vec2(foamNoise * 1.6));
   float shoreLace = smoothstep(0.30, 0.74, foamNoise * 0.65 + fineFoam * 0.35 + swashWave * 0.18);
   float shallowFoam = smoothstep(0.30, 0.03, vDepthM) * smoothstep(0.58, 0.88, foamNoise) * 0.42;
-  float flowFoam = clamp(vSpeed * 0.28, 0.0, 0.35) * smoothstep(0.55, 0.85, fineFoam);
+  float flowFoam;
+  if (uLivingMode > 0.5) {
+    flowFoam = 0.0;
+    if (uLivingFlow > 0.5 && vReservoir < 0.5 && flowMag > 1e-4) {
+      // Illustrative flow-aligned tracer/streak tint driven by computed velocity;
+      // not a breaking-wave or measured-foam claim and restricted to valid wet cells.
+      vec2 flowPerp = vec2(-flowDir.y, flowDir.x);
+      float along = dot(p, flowDir);
+      float across = dot(p, flowPerp);
+      float streak = fbm3(vec2(along * 0.11 - uTime * (0.18 + flowMag * 1.5), across * 0.42));
+      float fine = valueNoise(vec2(along * 0.38 - uTime * (0.40 + flowMag * 2.0), across * 1.15));
+      float streakMask = smoothstep(0.60, 0.88, streak * 0.72 + fine * 0.28);
+      flowFoam = streakMask * clamp(flowMag * 1.5, 0.0, 0.45) * 0.42;
+    }
+  } else {
+    flowFoam = clamp(vSpeed * 0.28, 0.0, 0.35) * smoothstep(0.55, 0.85, fineFoam);
+  }
   float foamMask = clamp(shoreBorder * shoreLace * 0.90 + shoreBorder * 0.20 + shallowFoam + flowFoam, 0.0, 0.92);
+  if (uLivingMode > 0.5 && vReservoir > 0.5) foamMask *= 0.18;
 
   vec3 foamColor = mix(vec3(0.18, 0.24, 0.32), vec3(0.84, 0.90, 0.90), uDayFactor) * (0.45 + 0.55 * shadow);
   foamColor = mix(foamColor, uSunColor * 0.92, uGoldenFactor * 0.32);

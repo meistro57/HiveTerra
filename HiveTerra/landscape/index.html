@@ -49,6 +49,8 @@
       <span><i class="swatch deep"></i>Deep water</span>
       <span><i class="swatch land"></i>Procedural elevation tint</span>
       <span><i class="swatch nodata"></i>No-data (5 omitted)</span>
+      <span><i class="swatch living-arrow"></i>Computed current arrows (living mode)</span>
+      <span><i class="swatch living-reservoir"></i>Prescribed reservoir (living mode)</span>
     </div>
   </div>
 </section>
@@ -84,6 +86,49 @@
     </div>
     <label>Inspection mode<select id="debugView"><option value="final" selected>Final composition</option><option value="no-post">No post-processing baseline</option><option value="masks">Material &amp; foam masks</option><option value="depth">Depth &amp; elevation field</option><option value="normals">Resolved surface normals</option><option value="nodata">Valid / no-data boundaries</option></select></label>
   </div>
+  <div class="control-group living-group" id="livingGroup">
+    <div class="group-title"><h2>Living water</h2><span>Mission 020 · opt-in snapshot mode</span></div>
+    <label>Water simulation mode
+      <select id="waterMode">
+        <option value="stable" selected>Stable redistribution (default)</option>
+        <option value="living">Living water — validated snapshot hydrodynamics</option>
+      </select>
+    </label>
+    <div class="split">
+      <label>Hypothetical scenario
+        <select id="livingScenario">
+          <option value="hold">Hold 176.0 m</option>
+          <option value="rise" selected>Rise +0.3 m</option>
+          <option value="fall">Fall −0.3 m</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label>Boundary context
+        <select id="livingBoundary">
+          <option value="reservoir" selected>Prescribed reservoir (open)</option>
+          <option value="closed">Closed-domain reference</option>
+        </select>
+      </label>
+    </div>
+    <div class="split">
+      <label>Living target <output id="livingTargetValue">176.30 m</output><input id="livingTarget" type="range" min="175.5" max="176.5" step="0.05" value="176.3"></label>
+      <label>Living rate <output id="livingRateValue">0.60 m/h</output><input id="livingRate" type="range" min="0" max="2" step="0.05" value="0.6"></label>
+    </div>
+    <div class="split">
+      <label>Playback (sim s/real s) <select id="livingPlayback"><option value="60">60×</option><option value="120">120×</option><option value="300" selected>300×</option><option value="600">600×</option><option value="1200">1,200×</option></select></label>
+      <label>Snapshot cadence <select id="livingCadence"><option value="100" selected>10 Hz (100 ms)</option><option value="200">5 Hz (200 ms)</option><option value="500">2 Hz (500 ms)</option></select></label>
+    </div>
+    <div class="actions">
+      <button id="livingRun" type="button" aria-pressed="false">Start living</button>
+      <button id="livingStep" type="button">Step 60 s</button>
+      <button id="livingReset" type="button">Reset living</button>
+    </div>
+    <div class="chip-row living-toggles">
+      <label class="inline-check"><input id="livingArrows" type="checkbox" checked> Computed current arrows</label>
+      <label class="inline-check"><input id="livingFlow" type="checkbox" checked> Illustrative flow ripples / tracers / foam</label>
+    </div>
+    <p id="livingReadout" class="living-note">Opt-in snapshot mode. Stable redistribution remains default. Physics advances in fixed 1 s quanta; render cadence and quality never change solver state or ledger. Historical 2012 survey-derived hypothetical scenarios only — not a forecast, current condition or flood-hazard claim.</p>
+  </div>
   <div class="control-group evidence">
     <div class="group-title"><h2>Survey &amp; solver</h2><span>Immutable 20 m grid</span></div>
     <dl>
@@ -98,6 +143,6 @@
 </section>
 </main>
 <footer>Drag to orbit · pinch or scroll to zoom · arrow keys to pan · 1–5 presets · F fullscreen <span>Measured terrain immutable · 5 no-data cells uninterpolated · not a flood forecast.</span></footer>
-<script src="../solver.js"></script><script src="../terrain.js"></script><script type="module" src="landscape.bundle.js"></script>
+<script src="../solver.js"></script><script src="../terrain.js"></script><script src="../hydro-core.js"></script><script src="../hydro-terrain.js"></script><script type="module" src="landscape.bundle.js"></script>
 </body>
 </html>
