@@ -13,6 +13,9 @@
   var selected = null;
   var offscreen = document.createElement('canvas');
   var WaterRender = window.HiveTerraWaterRender || null;
+  var Tiles = window.HiveTerraTiles || null;
+  var tileLoader = null;
+  var tileManifestPromise = null;
   var activeRenderer = null;
   var rendererToken = 0;
   var renderProfile = { name: 'balanced', cpuMaxSide: 288, gpuMaxSide: 1024, maxFps: 45, cpuFps: 16, reduceMotion: false };
@@ -576,6 +579,7 @@
     window.addEventListener('resize', function () { resizeCanvas(); draw(); });
     window.addEventListener('pagehide', function () {
       rendererToken++;
+      if (tileLoader) tileLoader.cancelAll();
       if (activeRenderer) disposeRenderer(activeRenderer);
       activeRenderer = null;
     });
@@ -587,12 +591,90 @@
   var loadSequence = 0;
   var presets = {
     lake: 'data/lake-michigan-illinois-beach.json',
+    'lake-north': 'data/coastal-tiles/lake-michigan-illinois-beach-north.json',
     synthetic: 'data/synthetic-saddle.json'
   };
+  var presetTileIds = {
+    lake: 'il-beach-0-0',
+    'lake-north': 'il-beach-0-1'
+  };
+
+  function updateTileCoverageNote(tileResult) {
+    var el = $('tileCoverageReadout');
+    if (!el) return;
+    if (!tileResult || !tileLoader) {
+      el.textContent = '';
+      return;
+    }
+    var m = tileLoader.manifest;
+    var meta = tileResult.meta;
+    var seam = m.seamChecks && m.seamChecks[0];
+    var seamText = seam ? (' Shared N=' + seam.seamNorthing + ' m seam verified (RMS ' + seam.rmsDiffMeters + ' m, max ' + seam.maxDiffMeters + ' m).') : '';
+    var stats = tileLoader.getStats();
+    el.textContent = 'Tile ' + meta.id + ' [' + meta.bounds.join(', ') + '] m · LOD 0 (' + meta.cellSize + ' m sim) separate from LOD 1 (40 m preview) · cache ' +
+      Math.round(stats.cachedBytes / 1024) + '/' + Math.round(stats.maxCacheBytes / 1024) + ' KiB.' + seamText +
+      ' Coverage note: 2012 NCMP WI tiles start north of 44.12° N; southern WI is not silently filled from NAVD88 land DEMs.';
+  }
+
+  function ensureTileLoader() {
+    if (!Tiles) return Promise.resolve(null);
+    if (tileLoader) return Promise.resolve(tileLoader);
+    if (!tileManifestPromise) {
+      tileManifestPromise = fetch('data/coastal-tiles/manifest.json').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (rawManifest) {
+        tileLoader = Tiles.createTileLoader(rawManifest, {
+          baseUrl: 'data/',
+          terrainParser: window.HiveTerraTerrain,
+          solver: window.HiveTerraSolver,
+          maxCacheBytes: 262144,
+          maxCachedTiles: 4
+        });
+        return tileLoader;
+      }).catch(function () {
+        tileManifestPromise = null;
+        return null;
+      });
+    }
+    return tileManifestPromise;
+  }
+
   function loadPreset(key) {
     if (!presets[key]) return;
     var sequence = ++loadSequence;
     setRunning(false);
+    if (tileLoader) tileLoader.cancelAll();
+
+    var tileId = presetTileIds[key];
+    if (Tiles && tileId) {
+      ensureTileLoader().then(function (loader) {
+        if (sequence !== loadSequence) return null;
+        if (loader) {
+          return loader.loadSimulationTile(tileId).then(function (tileRes) {
+            if (sequence !== loadSequence) return;
+            startTerrain(tileRes.grid, 'lake');
+            $('terrainPreset').value = key;
+            updateTileCoverageNote(tileRes);
+          });
+        }
+        return fetch(presets[key]).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        }).then(function (raw) {
+          if (sequence !== loadSequence) return;
+          startTerrain(parseTerrain(raw, presets[key]), 'ocean');
+          $('terrainPreset').value = key;
+          updateTileCoverageNote(null);
+        });
+      }).catch(function (err) {
+        if (sequence !== loadSequence || (err && err.name === 'AbortError')) return;
+        alert('Unable to load terrain preset: ' + err.message + '. Open through a local static server.');
+        if (!grid && key === 'lake') loadPreset('synthetic');
+      });
+      return;
+    }
+
     fetch(presets[key]).then(function (response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
@@ -600,6 +682,7 @@
       if (sequence !== loadSequence) return;
       startTerrain(parseTerrain(raw, presets[key]), 'ocean');
       $('terrainPreset').value = key;
+      updateTileCoverageNote(null);
     }).catch(function (err) {
       if (sequence !== loadSequence) return;
       alert('Unable to load terrain preset: ' + err.message + '. Open through a local static server.');

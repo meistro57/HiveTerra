@@ -1,0 +1,152 @@
+{
+  "format": "hiveterra-tileset-v1",
+  "id": "lake-michigan-illinois-beach-corridor",
+  "name": "Illinois Beach Coastal Corridor — Lake Michigan",
+  "note": "Measured historical NOAA/USACE 2012 coastal tiles in a shared EPSG:6345 / EPSG:5609 (IGLD85) frame. Render LOD 1 is for coarse preview only; water redistribution always runs on LOD 0 (20 m) grids. Not a validated flood forecast or current lake level.",
+  "kind": "measured",
+  "waterbody": "Lake Michigan",
+  "units": "m",
+  "horizontalCRS": "EPSG:6345",
+  "verticalDatum": "EPSG:5609",
+  "baselineLevel": 176.0,
+  "baselineKind": "chart low-water datum (not observed water level)",
+  "baselineSource": "https://www.tidesandcurrents.noaa.gov/gldatums.html",
+  "bounds": [
+    433400.0,
+    4697400.0,
+    434600.0,
+    4699400.0
+  ],
+  "tileCols": 60,
+  "tileRows": 50,
+  "simulationCellSize": 20.0,
+  "simulationLod": 0,
+  "renderLods": [
+    0,
+    1
+  ],
+  "nodataSemantics": "cellType 0 with elevation null; strictly uninterpolated and impermeable",
+  "reservoirSemantics": "cellType 2; explicit offshore rectangle verified below 176 m IGLD85 chart datum",
+  "provenance": {
+    "product": "2012 USACE NCMP Topobathy Lidar DEM: Lake Michigan (IL, IN, MI, WI), InPort 64447",
+    "attribution": "OCM Partners, accessed 2026-12-29; USACE / JALBTCX, NOAA Office for Coastal Management; InPort 64447",
+    "metadataURL": "https://www.fisheries.noaa.gov/inport/item/64447",
+    "sourceCRS": "EPSG:6318",
+    "sourceVerticalDatum": "EPSG:5609",
+    "sourceResolution": "1 m nominal",
+    "surveyDate": "2012 collection (catalog)",
+    "accessDate": "2026-12-29"
+  },
+  "coverageBlockers": [
+    {
+      "area": "Southern Wisconsin shoreline (42.496 N to 44.118 N, Kenosha-Racine-Milwaukee)",
+      "reason": "2012 USACE NCMP Lake Michigan WI tiles begin north at 44.1176 N (WI_Michigan_48). USGS 3DEP provides land-only NAVD88 elevations without nearshore bathymetry, and NCEI Great Lakes bathymetry uses separate vertical conventions; mixing them without a verified VDatum transform is prohibited."
+    }
+  ],
+  "seamChecks": [
+    {
+      "seamNorthing": 4698400.0,
+      "validPairs": 60,
+      "noDataPairs": 0,
+      "reservoirPairs": 2,
+      "maxDiffMeters": 1.2301,
+      "rmsDiffMeters": 0.2174
+    }
+  ],
+  "tiles": [
+    {
+      "id": "il-beach-0-0",
+      "name": "Illinois Beach — Lake Michigan",
+      "col": 0,
+      "row": 0,
+      "bounds": [
+        433400.0,
+        4697400.0,
+        434600.0,
+        4698400.0
+      ],
+      "origin": [
+        433400.0,
+        4698400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "validCount": 2995,
+      "reservoirCount": 100,
+      "noDataCount": 5,
+      "subsetSha256": "d9496095c942224550ba418aa02d05c44c31c5a46a34e326e020118eade43335",
+      "sourceURL": "https://coast.noaa.gov/htdata/raster5/elevation/USACE_Lake_Mich_DEM_2012_9265/il/2012_NCMP_IL_Michigan_01_BareEarth_1mGrid.tif",
+      "simulation": {
+        "lod": 0,
+        "cellSize": 20.0,
+        "file": "lake-michigan-illinois-beach.json",
+        "bytes": 63044,
+        "sha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8"
+      },
+      "renderLods": [
+        {
+          "lod": 0,
+          "cellSize": 20.0,
+          "file": "lake-michigan-illinois-beach.json",
+          "bytes": 63044,
+          "sha256": "2eedd0e9f6d02f47baaa6c3700a4ec28d38c1ce63df34563d399cc4d0125f7d8"
+        },
+        {
+          "lod": 1,
+          "cellSize": 40.0,
+          "file": "coastal-tiles/il-beach-0-0-lod1-40m.json",
+          "bytes": 8536,
+          "sha256": "ef19fdb6a28d7bf526aa017b02ff7a9d683ca20c6c313cc9cd65b585e9ced7d4"
+        }
+      ]
+    },
+    {
+      "id": "il-beach-0-1",
+      "name": "Illinois Beach North (Zion Shore) — Lake Michigan",
+      "col": 0,
+      "row": 1,
+      "bounds": [
+        433400.0,
+        4698400.0,
+        434600.0,
+        4699400.0
+      ],
+      "origin": [
+        433400.0,
+        4699400.0
+      ],
+      "cols": 60,
+      "rows": 50,
+      "cellSize": 20.0,
+      "validCount": 2968,
+      "reservoirCount": 100,
+      "noDataCount": 32,
+      "subsetSha256": "4048d543f061866bd6c63366c6f06f44d56f832094aaf7606ba0102f123e1888",
+      "sourceURL": "https://coast.noaa.gov/htdata/raster5/elevation/USACE_Lake_Mich_DEM_2012_9265/il/2012_NCMP_IL_Michigan_01_BareEarth_1mGrid.tif",
+      "simulation": {
+        "lod": 0,
+        "cellSize": 20.0,
+        "file": "coastal-tiles/lake-michigan-illinois-beach-north.json",
+        "bytes": 62701,
+        "sha256": "aabe92740302b0e1819c818531c1094ca9f7978ee2602200c63696cc4485fa79"
+      },
+      "renderLods": [
+        {
+          "lod": 0,
+          "cellSize": 20.0,
+          "file": "coastal-tiles/lake-michigan-illinois-beach-north.json",
+          "bytes": 62701,
+          "sha256": "aabe92740302b0e1819c818531c1094ca9f7978ee2602200c63696cc4485fa79"
+        },
+        {
+          "lod": 1,
+          "cellSize": 40.0,
+          "file": "coastal-tiles/il-beach-0-1-lod1-40m.json",
+          "bytes": 8520,
+          "sha256": "e2395e5ca81b486c7eb99e662239d7e6c678a999fb61d390ad32fb7ab8419b26"
+        }
+      ]
+    }
+  ]
+}

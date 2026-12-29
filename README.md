@@ -78,15 +78,17 @@ and open [the coverage view](HiveTerra/regions.html) through a local server.
 - `HiveTerra/data/lake-michigan-region.json`, `data/regions/` — regional tile manifest, new measured tiles and checksums
 - `HiveTerra/water-render.js` — Mission 005 cinematic water shading, CPU/WebGL2/WebGPU backends and quality profiles
 - `HiveTerra/terrain.js` — v1/v2 parsing and provenance validation
-- `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid
-- `scripts/import_lake_michigan.py` — bounded, reproducible GDAL import
+- `HiveTerra/tiles.js` — Mission 007 datum-safe regional tile manifest validator, seam checker, LOD 0/LOD 1 separator and bounded LRU tile loader with cancellation
+- `HiveTerra/data/lake-michigan-illinois-beach.json` — 20 m historical measured-source grid (known-good South fixture)
+- `HiveTerra/data/coastal-tiles/` — Mission 007 verified two-tile Illinois Beach corridor manifest (`manifest.json`), adjacent North (Zion Shore) 20 m tile, and 40 m render-only LOD 1 previews
+- `scripts/import_lake_michigan.py`, `scripts/import_coastal_north_tile.py` — bounded, reproducible GDAL and pure-stdlib north-tile GeoTIFF importers
 - `HiveTerra/solver.js` — illustrative conservative four-neighbour exchange solver (`validate` + `createSimulation`), also
   loadable from Node for headless checks
 - `HiveTerra/data/synthetic-saddle.json` — synthetic demo terrain
   (format `hiveterra-grid-v1`)
 - `tests/test_hiveterra.py` — stdlib-only Python checks of the grid format
   and the JS asset identifiers
-- `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
+- `tests/terrain-tiles.test.cjs`, `tests/test_import_coastal_tiles.py`, `tests/tiles.test.cjs`, `tests/test_import_coastal_north_tile.py` — manifest, loader/cache, seam/overlap, importer and checksum tests
 
 ## Run the demo
 
