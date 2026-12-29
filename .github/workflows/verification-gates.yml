@@ -51,16 +51,20 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Locate or install Chromium
+      - name: Locate and validate headless Chrome
         run: |
-          if command -v chromium-browser >/dev/null 2>&1; then
-            echo "CHROMIUM_BIN=$(command -v chromium-browser)" >> "$GITHUB_ENV"
-          elif command -v google-chrome >/dev/null 2>&1; then
-            echo "CHROMIUM_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
-          else
-            sudo apt-get update && sudo apt-get install -y chromium-browser
-            echo "CHROMIUM_BIN=$(command -v chromium-browser)" >> "$GITHUB_ENV"
-          fi
+          # Prefer the preinstalled native Chrome binary on the hosted image.
+          # chromium-browser on Ubuntu can be a Snap/transition wrapper.
+          for candidate in google-chrome google-chrome-stable chromium chromium-browser; do
+            chrome_bin="$(command -v "$candidate" || true)"
+            if [ -n "$chrome_bin" ] && timeout 15s "$chrome_bin" --version; then
+              echo "Using Chrome executable: $chrome_bin"
+              echo "CHROMIUM_BIN=$chrome_bin" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::error::No working Chrome/Chromium executable on the runner."
+          exit 1
 
       - name: Cross-view browser visual regression & context-loss smoke (software)
         run: |
