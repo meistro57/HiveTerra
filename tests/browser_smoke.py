@@ -36,8 +36,15 @@ def main():
                 assert page.locator("#mode").is_disabled()
                 assert page.locator("#targetLevel").input_value() == "176"
                 assert "IGLD85" in page.locator("#provenanceReadout").inner_text()
+                page.locator("#scenarioPreset").select_option("surge")
+                assert page.locator("#targetLevel").input_value() == "176.5"
+                page.locator("#scenarioPreset").select_option("ice-melt")
+                assert page.locator("#targetLevel").input_value() == "176.8"
+                assert "Great Lakes" in page.locator("#scenarioNote").inner_text()
                 page.locator("#terrainPreset").select_option("synthetic")
                 page.wait_for_function("document.querySelector('#projectReadout').textContent.includes('Synthetic saddle demo')")
+                page.locator("#map").tap()
+                assert page.locator("#cellReadout").inner_text().startswith("x ")
                 assert page.locator("#volumeReadout").inner_text() != "0 m3", "initial water was not drawn/loaded"
                 page.locator("#step").click()
                 assert page.locator("#elapsed").inner_text() == "1 s"
@@ -65,7 +72,7 @@ def main():
         finally:
             server.shutdown()
             thread.join()
-    print("Browser smoke passed: boot, mobile viewport, run/pause/step/reset, masked import, lake and speed view.")
+    print("Browser smoke passed: boot, mobile touch viewport, scenario presets, run/pause/step/reset, masked import, lake and speed view.")
 
 if __name__ == "__main__":
     main()

@@ -20,6 +20,21 @@
   var lastPaint = 0;
   var WIND_X = 0.8, WIND_Y = 0.6;
   var handlingRendererFailure = false;
+  var scenarioPresets = {
+    manual: {
+      note: 'Manual scenario: adjust the target level and rise rate above. All levels are hypothetical, not a current observation or forecast.'
+    },
+    surge: {
+      offset: 0.5,
+      riseRate: 0.5,
+      note: 'Hypothetical +0.5 m storm-surge/seiche offset above the local reference, an illustrative mid-range value within observed Great Lakes short-period fluctuations (e.g., NWS Chicago recorded about 0.46 m at Calumet Harbor in 2007; Bechle et al. 2015 report a 0.62 m Lake Michigan meteotsunami annual return level at Calumet Harbor). Not a site forecast, return-period estimate, current observation or validated simulation. See docs/water-rendering.md.'
+    },
+    'ice-melt': {
+      offset: 0.8,
+      riseRate: 0.1,
+      note: 'Hypothetical +0.8 m ice-melt sea-level offset above the local reference, rounded from the IPCC AR6 WGI SSP5-8.5 2100 global mean sea-level median (0.77 m; likely range 0.63-1.01 m relative to 1995-2014). Global mean sea level is not automatically a Great Lakes lake-level projection; illustrative only, not a forecast. The 0.1 m/h rise rate is a pacing choice, not physical timing.'
+    }
+  };
 
   function fmt(value, digits) {
     if (!Number.isFinite(value)) return 'n/a';
@@ -39,6 +54,32 @@
     var min = Number(input.min);
     var max = Number(input.max);
     input.value = String(Math.max(min, Math.min(max, value)));
+  }
+
+  function clearScenarioForManualChange() {
+    var el = $('scenarioPreset');
+    if (el && el.value !== 'manual') el.value = 'manual';
+    var note = $('scenarioNote');
+    if (note) note.textContent = scenarioPresets.manual.note;
+  }
+
+  function applyScenario(key) {
+    var preset = scenarioPresets[key] || scenarioPresets.manual;
+    var note = $('scenarioNote');
+    if (note) note.textContent = preset.note;
+    if (key === 'manual' || !preset || typeof preset.offset !== 'number' || !grid) return;
+    var base = grid.baseline !== null ? grid.baseline : defaultTarget(grid);
+    setRange('targetLevel', base + preset.offset);
+    $('targetValue').textContent = Number($('targetLevel').value).toFixed(1);
+    if (typeof preset.riseRate === 'number') {
+      setRange('riseRate', preset.riseRate);
+      $('riseValue').textContent = Number($('riseRate').value).toFixed(1);
+    }
+    if (sim) {
+      sim.setTarget(Number($('targetLevel').value), $('mode').value);
+      refreshReadout();
+    }
+    draw();
   }
 
   function startTerrain(terrain, mode) {
@@ -64,6 +105,8 @@
     $('targetLevel').min = terrain.baseline !== null ? String(terrain.baseline - 10) : String(Math.min(-20, Math.floor(terrain.min)));
     $('targetLevel').max = terrain.baseline !== null ? String(Math.max(terrain.baseline + 20, Math.ceil(terrain.max))) : String(Math.max(20, Math.ceil(terrain.max)));
     setRange('targetLevel', target);
+    $('scenarioPreset').value = 'manual';
+    $('scenarioNote').textContent = scenarioPresets.manual.note;
     $('dataNotice').textContent = terrain.kind === 'measured'
       ? 'Declared historical survey-derived terrain. Hypothetical water levels and illustrative cinematic shading; not a validated flood forecast or current conditions.'
       : 'Synthetic or unverified imported grid. Illustrative cinematic shading; not Earth evidence or a validated flood forecast.';
@@ -461,10 +504,13 @@
   function bind() {
     $('targetLevel').addEventListener('input', function () {
       $('targetValue').textContent = Number(this.value).toFixed(1);
+      clearScenarioForManualChange();
     });
     $('riseRate').addEventListener('input', function () {
       $('riseValue').textContent = Number(this.value).toFixed(1);
+      clearScenarioForManualChange();
     });
+    $('scenarioPreset').addEventListener('change', function () { applyScenario(this.value); });
     $('playback').addEventListener('input', function () {
       $('playbackValue').textContent = String(Number(this.value).toFixed(0));
     });

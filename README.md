@@ -31,8 +31,10 @@ map: depth-dependent colour, directional ripples, shoreline foam, analytic
 sky/sun reflections and solver-flux-modulated shading. Backends are WebGPU,
 WebGL2 and a capped CPU Canvas2D fallback, selectable explicitly or chosen
 automatically. It renders the existing solver state without changing terrain,
-water volume or navigation. Shading is not calibrated optics, a physical wave
-or current model, or a validated flood forecast. See
+water volume or navigation. Labelled hypothetical storm-surge (+0.5 m) and
+ice-melt sea-level (+0.8 m) presets are included; global sea level is not
+automatically equivalent to Great Lakes levels. Shading is not calibrated
+optics, a physical wave or current model, or a validated flood forecast. See
 [rendering architecture, backends, budgets and limitations](docs/water-rendering.md).
 
 ## 3D Shoreline Observatory
@@ -80,6 +82,7 @@ no-data count; the official metadata link is available without exposing local pa
 
 - **Mode** — lake fixed for measured regional grids; legacy synthetic grids support ocean or lake
 - **Target boundary level** (m), **rise rate** (m/h), **playback speed**
+- **Scenario preset** — Manual, hypothetical storm surge (+0.5 m) or hypothetical ice-melt sea level (+0.8 m); offsets are illustrative, not Great Lakes forecasts
 - **Run / Step / Reset**
 - **View** — illustrative water depth or exchange-speed proxy
 - **Renderer** — Auto (WebGPU → WebGL2 → CPU), WebGPU, WebGL2, or CPU canvas
@@ -151,9 +154,13 @@ The accepted mass-balance regressions use a tolerance of 1e-6 m³ plus
 
 Mission 005's renderer is visual-only: it does not add a momentum-solving
 hydrodynamic or wave model, lake-wide multi-source mosaic or live observed
-water level. Reflections, foam, ripples and palette choices are illustrative
-artistic approximations; hardware GPU performance on phones and Raspberry Pi
-still needs real-device verification. [Future wave-tank research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate numerical-model investigation.
+water level. Its hypothetical storm-surge and ice-melt sea-level presets are
+labelled illustrative offsets; global sea level is not automatically a Great
+Lakes lake-level prediction. Reflections, foam, ripples and palette choices
+are illustrative artistic approximations; hardware GPU performance on phones
+and Raspberry Pi still needs real-device verification. [Future wave-tank
+research (#9)](https://github.com/meistro57/HiveTerra/issues/9) is a separate
+numerical-model investigation.
 
 ## License
 

@@ -60,7 +60,15 @@
     <label>Terrain import
       <input id="terrainFile" type="file" accept="application/json,.json">
     </label>
+    <label>Scenario preset (hypothetical)
+      <select id="scenarioPreset">
+        <option value="manual" selected>Manual / custom</option>
+        <option value="surge">Hypothetical storm surge (+0.5 m)</option>
+        <option value="ice-melt">Hypothetical ice-melt sea level (+0.8 m)</option>
+      </select>
+    </label>
   </section>
+  <p id="scenarioNote" class="render-note scenario-note" role="note">Manual scenario: adjust the target level and rise rate above. All levels are hypothetical, not a current observation or forecast.</p>
 
   <section id="stage">
     <canvas id="map" width="720" height="480" aria-label="HiveTerra terrain and water map"></canvas>
@@ -104,6 +112,8 @@
     </ol>
     <h2>Earth atlas</h2>
     <p>HiveTerra now includes a small historical survey-derived Lake Michigan raster. <a class="globe-link" href="globe.html">Open the GEBCO Earth globe</a>. This coarse navigation view links to the independent Lake Michigan grid, not a global flood simulation. Other regions do not yet have local grids.</p>
+    <h2>Hypothetical scenario presets</h2>
+    <p>The scenario presets set an illustrative target level relative to the local reference (the measured grid's 176 m IGLD85 chart low-water datum, not today's lake surface) and leave gradual rise/fall to the solver rise-rate control. The storm-surge option is a labelled hypothetical +0.5 m offset within observed Great Lakes short-period wind/seiche/meteotsunami fluctuations (NWS Chicago 2007; Bechle et al. 2015, 2016); the ice-melt option applies the IPCC AR6 WGI SSP5-8.5 2100 global mean sea-level median (0.77 m, likely range 0.63–1.01 m relative to 1995–2014), rounded to +0.8 m. <strong>Global sea-level rise is not automatically a Great Lakes lake-level projection</strong>; Great Lakes levels are driven by net basin supply, outflow and short-period weather effects, not a uniform sea-level offset. These presets are not forecasts, predictions or engineering evidence. Sources and limits are recorded in docs/water-rendering.md.</p>
     <h2>Cinematic water rendering (Mission 005)</h2>
     <p>The regional map shades water in real time with depth-dependent colour, directional ripples, shoreline foam and analytic sky/sun reflections. The existing solver speed flux proxy modulates ripple amplitude and foam; it is not a measured current or wave field. Ripples animate at wall-clock speed independently of the simulation playback slider, while water level still rises only through the solver's target level and rise rate. Verified geometry and water volume are unchanged by rendering.</p>
     <p>Backends are chosen in order: WebGPU when available, WebGL2 next, and a capped CPU Canvas2D fallback. Auto quality lowers internal resolution and frame rate on mobile and low-power devices such as Raspberry Pi, clamps device pixel ratio to 2, and freezes ripple time for <code>prefers-reduced-motion</code>. Renderer and quality can be selected explicitly above. All shading is illustrative and not calibrated optics, a hydrodynamic velocity field, a flood forecast or navigation/safety evidence.</p>

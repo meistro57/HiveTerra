@@ -133,6 +133,14 @@ python3 tests/browser_smoke.py
   volume or mass balance; different playback step chunking yields the same
   gradual level rise.
 
+`tests/app.test.cjs` exercises the DOM-stub browser glue, including the
+hypothetical scenario presets, manual-override reset and terrain reloading.
+`tests/browser_smoke.py` (optional) uses a mobile touch viewport to tap the
+canvas for cell selection and to exercise the scenario select alongside boot,
+run/pause/step/reset, masked import, lake and speed views. Playwright is not
+installed in every environment; real low-power Pi and hardware touch testing
+still require a device run.
+
 `tests/water_render_browser.py` is optional (requires Playwright + Chromium).
 It checks rendered-canvas unique colours and luminance variance, backend status,
 explicit WebGL2 selection (exercising real shader compilation when WebGL2 is
@@ -141,6 +149,66 @@ no-WebGL2/no-WebGPU CPU fallback with no page/shader console errors. Headless
 Chromium/SwiftShader verifies compilation and rendering correctness, not native
 hardware GPU FPS; real desktop/mobile/Raspberry Pi performance still requires
 device testing.
+
+## Hypothetical scenario presets
+
+The regional page has a `Scenario preset (hypothetical)` selector. Presets
+change only the hypothetical target level and rise rate; they never edit
+terrain, solver physics, source data or the water ledger.
+
+| Preset | Target relative to local reference | Rise rate | Scientific basis and label |
+|---|---|---|---|
+| Manual / custom | Current slider value | Current slider value | Default; editing either slider returns here |
+| Hypothetical storm surge | +0.5 m | 0.5 m/h | Illustrative order-of-magnitude storm-surge/seiche offset, not a site forecast |
+| Hypothetical ice-melt sea level | +0.8 m | 0.1 m/h | Rounded IPCC AR6 WGI SSP5-8.5 2100 global mean sea-level median (0.77 m; likely 0.63–1.01 m relative to 1995–2014) |
+
+The local reference is the 176 m IGLD85 chart low-water datum for the measured
+v2 grid (not today's observed lake level), or the existing default target for
+legacy/synthetic grids. Loading terrain or importing a file returns the
+selector to Manual. Gradual rise and fall still come from the solver's target
+level and rise-rate integration over simulated time; presets are not
+instantaneous level snaps and do not bypass the solver's step limits.
+
+### Sources checked and interpretation limits
+
+- **Global sea-level context (ice-melt preset):** IPCC AR6 Working Group I
+  Summary for Policymakers B.5.3 reports likely global mean sea-level rise by
+  2100, relative to 1995–2014, of 0.28–0.55 m (SSP1-1.9) and 0.63–1.01 m
+  under SSP5-8.5 (median 0.77 m in Chapter 9, Table 9.9). Chapter 9 attributes
+  rise primarily to thermal expansion and glacier/ice-sheet mass loss. The
+  +0.8 m preset rounds the SSP5-8.5 2100 median for illustration only. It is
+  not a Great Lakes lake-level projection, a prediction for this shoreline,
+  or a timing estimate; the 0.1 m/h rise rate is arbitrary pacing.
+  Sources: [IPCC AR6 WGI Summary for Policymakers](https://www.ipcc.ch/report/ar6/wg1/chapter/summary-for-policymakers/),
+  [Chapter 9](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-9/),
+  [SPM PDF](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_SPM.pdf),
+  [Chapter 9 PDF](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Chapter09.pdf).
+- **Storm-surge context:** Lake Michigan short-period water-level events are
+  wind- and pressure-driven seiches, storm surge and meteotsunamis whose
+  amplitude depends on storm track, wind fetch and shoreline location. NOAA
+  NWS Chicago documented an approximately 1.5 ft (~0.46 m) amplitude seiche at
+  Calumet Harbor on 22 August 2007; As-Salek and Schwab (2004) report observed
+  Great Lakes oscillations up to 1.5 m with periods under 2 h; Bechle et al.
+  (2015) report a 0.62 m annual meteotsunami return level at Calumet Harbor;
+  Bechle et al. (2016) report Great-Lakes-wide 1-year and 10-year return levels
+  of 0.83 m and 1.3 m. The +0.5 m preset is an illustrative mid-range offset
+  for those short-period fluctuations, not a site forecast, return-period
+  estimate, observed high-water mark or validated hydrodynamic simulation.
+  Sources: [NWS Chicago 22 Aug 2007](https://www.weather.gov/lot/2007aug22),
+  [As-Salek & Schwab 2004](<https://ascelibrary.org/doi/10.1061/(ASCE)0733-950X(2004)130:1(45)>),
+  [Bechle et al. 2015](https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015JC011317),
+  [Bechle et al. 2016](https://www.nature.com/articles/srep37832),
+  [NOAA Ocean Service seiche overview](https://oceanservice.noaa.gov/facts/seiche.html).
+- **Not equivalent to Great Lakes levels:** global mean sea level is not a
+  uniform offset for the Great Lakes. NOAA GLERL describes Great Lakes water
+  levels as responding to net basin supply (precipitation on the lakes plus
+  runoff minus evaporation) and outflow, with a Lake Michigan–Huron monthly
+  mean range of about 1.9 m since 1918; short-period wind/weather effects can
+  temporarily vary levels across a lake by several metres. A global sea-level
+  scenario must not be read as a Lake Michigan prediction or as automatically
+  equivalent to a change in Great Lakes levels. Sources:
+  [NOAA GLERL Water Levels](https://www.glerl.noaa.gov/data/wlevels/),
+  [NOAA GLERL water-level variability summary](https://www.glerl.noaa.gov/blog/2025/06/23/great-lakes-water-levels-down-from-record-highs-of-2017-2020/).
 
 ## Labels and limitations
 

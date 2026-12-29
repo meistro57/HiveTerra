@@ -73,7 +73,7 @@ class TerrainFormatTests(unittest.TestCase):
         app = (HIVETERRA / "app.js").read_text()
         for needle in ("createSimulation", "function validate", "setTarget", "setLevel", "reset", "step"):
             self.assertIn(needle, solver)
-        for needle in ("hiveterra-grid-v1", "targetLevel", "riseRate", "playback", "depth", "speed"):
+        for needle in ("hiveterra-grid-v1", "targetLevel", "riseRate", "playback", "depth", "speed", "scenarioPreset", "scenarioNote", "ice-melt"):
             self.assertIn(needle, app)
 
 
