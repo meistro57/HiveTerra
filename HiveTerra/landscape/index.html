@@ -3,51 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#13282f">
+<meta name="theme-color" content="#102229">
+<link rel="icon" href="data:,">
 <title>HiveTerra | Shoreline Observatory</title>
 <link rel="stylesheet" href="landscape.css">
 </head>
-<body data-backend="starting">
+<body data-backend="starting" data-quality="balanced">
 <header>
   <div class="brand"><a href="../index.html">HIVETERRA</a><span class="pipe"></span><span>Shoreline observatory</span></div>
   <nav aria-label="Other HiveTerra views"><a href="../globe.html">Earth atlas</a><a href="../index.html">Flow map</a><a href="../ocean-lab/">Offshore lab</a></nav>
 </header>
 <main>
 <section id="viewport" aria-label="Interactive survey terrain">
-  <canvas id="scene" tabindex="0" aria-label="3D shoreline. Drag to orbit, scroll to zoom, arrow keys to pan."></canvas>
+  <canvas id="scene" tabindex="0" aria-label="3D shoreline. Drag to orbit, pinch or scroll to zoom, arrow keys to pan, 1-5 for camera presets, F for fullscreen."></canvas>
+  <canvas id="fallbackCanvas" tabindex="0" hidden aria-label="Canvas2D shoreline fallback. Drag horizontally to rotate view."></canvas>
   <div class="scene-title">
-    <span class="eyebrow">Survey 01 · Lake Michigan</span>
+    <span class="eyebrow">Survey 01 · Lake Michigan · <span id="lightPhase">Golden hour</span></span>
     <h1>Illinois Beach</h1>
-    <p>2012 historical elevation survey<br>1.2 × 1.0 km · 20 m samples</p>
+    <p>2012 historical elevation survey · 1.2 × 1.0 km · 20 m samples</p>
   </div>
-  <div class="hud" aria-live="polite"><span id="status">Loading measured terrain…</span><div class="metric"><small>Boundary level</small><strong id="boundary">—</strong><span id="delta">—</span></div><div class="small-metrics"><span><small>Wet cells</small><b id="wet">—</b></span><span><small>Elapsed</small><b id="elapsed">—</b></span></div></div>
-  <div id="loading" class="notice">Opening the survey…</div>
-  <div id="error" class="notice" hidden>3D graphics are unavailable. <a href="../index.html">Open the regional flow map.</a></div>
-  <div class="view-tools"><button id="bathymetry" type="button" aria-pressed="false">Reveal lakebed</button><button id="coast" type="button">Coastal view</button><button id="home" type="button">Home view</button></div>
-  <div class="legend"><span class="swatch shallow"></span>Shallow water <span class="swatch deep"></span>Deep water <span class="swatch land"></span>Elevation tint</div>
+  <div class="hud" aria-live="polite">
+    <span id="status">Loading measured terrain…</span>
+    <div class="metric"><small>Boundary level</small><strong id="boundary">—</strong><span id="delta">—</span></div>
+    <div class="small-metrics"><span><small>Wet cells</small><b id="wet">—</b></span><span><small>Elapsed</small><b id="elapsed">—</b></span></div>
+  </div>
+  <div id="loading" class="notice">Opening the measured shoreline survey…</div>
+  <div id="error" class="notice fallback-banner" hidden><span id="errorText">WebGL2 is unavailable.</span> <a href="../index.html">Open regional flow map</a></div>
+  <div class="viewport-bottom">
+    <div class="view-tools" role="toolbar" aria-label="Camera and capture tools">
+      <button id="flyover" type="button" class="accent" aria-pressed="false" title="Smooth orbit-to-coastal flyover tour">Flyover</button>
+      <div class="preset-group" role="group" aria-label="Camera presets">
+        <button type="button" data-preset="overview" aria-pressed="true">Orbit</button>
+        <button type="button" data-preset="coastal" aria-pressed="false">Coastal</button>
+        <button type="button" data-preset="bluff" aria-pressed="false">Bluff &amp; gaps</button>
+        <button type="button" data-preset="offshore" aria-pressed="false">Offshore</button>
+        <button type="button" data-preset="topdown" aria-pressed="false">Plan</button>
+      </div>
+      <button id="bathymetry" type="button" aria-pressed="false">Reveal lakebed</button>
+      <button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button>
+      <button id="capture" type="button">Capture PNG</button>
+    </div>
+    <div class="legend" aria-label="Illustrative visual legend">
+      <span><i class="swatch shallow"></i>Shallow clarity</span>
+      <span><i class="swatch deep"></i>Deep water</span>
+      <span><i class="swatch land"></i>Procedural elevation tint</span>
+      <span><i class="swatch nodata"></i>No-data (5 omitted)</span>
+    </div>
+  </div>
 </section>
 <section class="controls" aria-label="Simulation and appearance">
   <div class="control-group">
     <div class="group-title"><h2>Water level</h2><span>Hypothetical IGLD85</span></div>
     <label>Target level <output id="targetValue">176.0 m</output><input id="target" type="range" min="166" max="196" step=".1" value="176"></label>
-    <div class="split"><label>Rise / fall (m/h) <output id="rateValue">5.0</output><input id="rate" type="range" step=".1" min="0" max="5" value="5"></label>
-    <label>Time multiplier <output id="playbackValue">600×</output><input id="playback" type="range" min="60" max="3600" step="60" value="600"></label></div>
-    <div class="actions"><button id="run" class="primary" aria-pressed="false">Run</button><button id="initialize" title="Initialize connected water at the selected hypothetical level, not a time-evolved simulation">Initialize target</button><button id="reset">Reset datum</button></div>
+    <div class="split">
+      <label>Rise / fall (m/h) <output id="rateValue">5.0</output><input id="rate" type="range" step=".1" min="0" max="5" value="5"></label>
+      <label>Time multiplier <output id="playbackValue">600×</output><input id="playback" type="range" min="60" max="3600" step="60" value="600"></label>
+    </div>
+    <div class="actions">
+      <button id="run" class="primary" aria-pressed="false">Run</button>
+      <button id="initialize" title="Initialize connected water at the selected hypothetical level, not a time-evolved simulation">Initialize target</button>
+      <button id="reset">Reset datum</button>
+    </div>
   </div>
   <div class="control-group">
-    <div class="group-title"><h2>View</h2><span>Rendering only</span></div>
-    <label>Vertical exaggeration <output id="scaleValue">5×</output><select id="exaggeration"><option value="1">True scale</option><option value="3">3×</option><option value="5" selected>5× relief</option><option value="10">10× relief</option></select></label>
-    <label>Sun elevation <input id="sun" type="range" min=".12" max="1.35" step=".02" value=".55"></label>
-    <label>Render quality<select id="quality"><option value="pocket">Pocket</option><option value="balanced">Balanced</option><option value="cinematic">Cinematic</option></select></label>
+    <div class="group-title"><h2>Atmosphere &amp; shaders</h2><span>Rendering only</span></div>
+    <div class="chip-row" role="group" aria-label="Day and night lighting presets">
+      <button type="button" data-lighting="golden" aria-pressed="true">Golden hour</button>
+      <button type="button" data-lighting="midday" aria-pressed="false">Midday</button>
+      <button type="button" data-lighting="twilight" aria-pressed="false">Twilight</button>
+      <button type="button" data-lighting="night" aria-pressed="false">Night</button>
+    </div>
+    <div class="split">
+      <label>Sun elevation <output id="sunValue">11°</output><input id="sun" type="range" min="-0.25" max="1.35" step="0.02" value="0.20"></label>
+      <label>Water clarity <output id="clarityValue">Clear</output><input id="clarity" type="range" min="0.45" max="2.0" step="0.05" value="1.05"></label>
+    </div>
+    <div class="split">
+      <label>Relief scale <output id="scaleValue">5×</output><select id="exaggeration"><option value="1">1× true scale</option><option value="3">3× relief</option><option value="5" selected>5× relief</option><option value="10">10× relief</option></select></label>
+      <label>Render quality<select id="quality"><option value="pocket">Pocket (phone / Pi)</option><option value="balanced" selected>Balanced</option><option value="ultra">Ultra (reflections)</option><option value="cinematic">Cinematic (HDR post)</option></select></label>
+    </div>
+    <label>Inspection mode<select id="debugView"><option value="final" selected>Final composition</option><option value="no-post">No post-processing baseline</option><option value="masks">Material &amp; foam masks</option><option value="depth">Depth &amp; elevation field</option><option value="normals">Resolved surface normals</option><option value="nodata">Valid / no-data boundaries</option></select></label>
   </div>
   <div class="control-group evidence">
-    <div class="group-title"><h2>Survey &amp; solver</h2></div>
-    <dl><dt>Simulated water</dt><dd id="volume">—</dd><dt>Volume residual</dt><dd id="residual">—</dd><dt>Reference</dt><dd>176 m chart datum</dd><dt>Source</dt><dd><a id="source" href="https://www.fisheries.noaa.gov/inport/item/64447" target="_blank" rel="noopener">NOAA / USACE</a></dd></dl>
-    <p>Survey palette and ripples are illustrative. Water follows the existing redistribution model, not validated hydraulics. No current water observation.</p>
+    <div class="group-title"><h2>Survey &amp; solver</h2><span>Immutable 20 m grid</span></div>
+    <dl>
+      <dt>Simulated water</dt><dd id="volume">—</dd>
+      <dt>Volume residual</dt><dd id="residual">—</dd>
+      <dt>Reference</dt><dd>176 m chart datum</dd>
+      <dt>Coverage</dt><dd>2,995 valid · 5 no-data</dd>
+      <dt>Source</dt><dd><a id="source" href="https://www.fisheries.noaa.gov/inport/item/64447" target="_blank" rel="noopener">NOAA / USACE</a></dd>
+    </dl>
+    <p>Procedural terrain detail, ripples, reflections and haze are illustrative — not measured land cover or photorealistic imagery at 20 m resolution. Water follows the existing conservative redistribution solver and is unaffected by render quality. Not a flood forecast or live lake observation.</p>
   </div>
 </section>
 </main>
-<footer>Drag to orbit · scroll or pinch to zoom · arrow keys to pan <span>Terrain remains immutable · 5 no-data cells omitted · not a flood forecast.</span></footer>
+<footer>Drag to orbit · pinch or scroll to zoom · arrow keys to pan · 1–5 presets · F fullscreen <span>Measured terrain immutable · 5 no-data cells uninterpolated · not a flood forecast.</span></footer>
 <script src="../solver.js"></script><script src="../terrain.js"></script><script type="module" src="landscape.bundle.js"></script>
 </body>
 </html>
